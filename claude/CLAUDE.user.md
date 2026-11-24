@@ -17,7 +17,8 @@ This section applies only during `/run-task`, or when working from a task file. 
 | Push and merge | The human, always | Agents never push or merge. |
 
 Workflow commands (the full pipeline lives in the skills and loads only when used):
-- `/new-task <request>`: write a validated spec in `tasks/`.
+- `/design <feature>`: for larger features, write a reviewed design (`specs/<slug>/design.md`, EARS requirements) that the human approves before any tasks.
+- `/new-task <request>`: write a validated spec in `tasks/`, with EARS acceptance criteria.
 - `/run-task <id>`: tests first, then writer, tests, review, escalation, up to `ready-for-human`.
 - `/handoff`: save state into the task file before `/clear`. A new session is pointed at active tasks automatically.
 

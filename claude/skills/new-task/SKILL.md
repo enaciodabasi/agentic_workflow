@@ -19,7 +19,8 @@ A precise spec is what lets a cheap writer succeed on the first try. Spend effor
    - `reviewer: opus` if the change touches auth, secrets, input parsing, shell execution, concurrency, data migration, or a public API. Otherwise `sonnet`.
    - **Scope / In**: exact files or dirs. **Out**: nearby things that must not change.
    - **Context**: `path:line` pointers and one existing example to follow. No pasted code.
-   - **Acceptance criteria**: observable behaviors, plus one exact `Check command`.
-5. If you cannot infer the acceptance criteria or the scope, ask the user one concise question. Do not guess.
+   - **Acceptance criteria**: EARS lines with ids (`- [ ] AC1: WHEN <trigger> THE SYSTEM SHALL <response>`). Add `THE SYSTEM SHALL CONTINUE TO ...` for behavior that must not break, plus one exact `Check command`.
+   - **From a design**: set `design:` and `requirements:`, then copy each covered requirement as a criterion, keeping its id (`AC1 (R2): ...`). The design must be `approved`.
+5. If you cannot infer the acceptance criteria or the scope, ask the user one concise question. Do not guess. If the request touches several components, adds a module, or changes a public interface, and no approved design exists, recommend `/design` first.
 6. Validate: `python3 /home/naci/projects/personal/agentic_workflow/shared/scripts/check_task.py tasks/<id>-<slug>.md`. Fix until it prints `ok`.
 7. Report the path and a 3-line summary: goal, scope, check command.

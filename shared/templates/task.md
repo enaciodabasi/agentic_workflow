@@ -7,6 +7,8 @@ reviewer: sonnet        # sonnet | opus
 worktree: ../wt/NNNN
 branch: task/NNNN-<slug>
 base: main
+design:             # specs/<slug>/design.md when the task comes from a design, else empty
+requirements:       # design requirement ids this task covers, e.g. R1, R3
 ---
 
 ## Goal
@@ -21,8 +23,12 @@ base: main
 the pattern to follow (point to an existing example), constraints, gotchas.>
 
 ## Acceptance criteria
-- [ ] <observable behavior 1>
-- [ ] <observable behavior 2>
+<!-- EARS, one per line, ids AC1, AC2, and so on. The tester writes at least one test per criterion.
+  WHEN <trigger> THE SYSTEM SHALL <response>      (also: WHILE / IF ... THEN / WHERE / plain THE SYSTEM SHALL)
+  THE SYSTEM SHALL CONTINUE TO <behavior that must not break>
+  From a design, copy the covered requirements and keep their ids: AC1 (R2): ... -->
+- [ ] AC1: <EARS criterion>
+- [ ] AC2: THE SYSTEM SHALL CONTINUE TO <existing behavior that must not break>
 - Check command: `<exact command that must pass>`
 
 ## Log

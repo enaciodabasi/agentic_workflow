@@ -115,7 +115,7 @@ fi
 if [ -d "$W/.git" ]; then
   ws_hook="$W/.git/hooks/pre-commit"
   if [ ! -e "$ws_hook" ] || grep -q "context_audit.py" "$ws_hook"; then
-    printf '#!/bin/sh\nexec python3 "%s/shared/scripts/context_audit.py" --quiet\n' "$W" > "$ws_hook"
+    printf '#!/bin/sh\n# agentic_workflow: context budget audit, then the test suite.\npython3 "%s/shared/scripts/context_audit.py" --quiet || exit 1\nexec python3 -m unittest discover -s "%s/tests" -q\n' "$W" "$W" > "$ws_hook"
     chmod +x "$ws_hook"
   else
     echo "WARNING: $ws_hook exists and is not ours. Add the context audit to it manually."

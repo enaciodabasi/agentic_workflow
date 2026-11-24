@@ -23,7 +23,7 @@ This repo is the **single source of truth** for the agent setup. `install.sh` li
 | `shared/skills/` | Per-repo pack skills (language-specific), loaded only where `profiles.toml` selects them |
 | `profiles.toml` | Maps skill packs and plugins to repos (by file detection or explicit entries) |
 | `.claude/skills/` | Skills for working on this workspace only |
-| `shared/templates/task.md` | Task spec template |
+| `shared/templates/` | `task.md` (task spec, EARS acceptance criteria) and `design.md` (feature design, EARS requirements) |
 | `shared/hooks/` | Push/merge/hook-bypass guard (Claude and agy), formatter helper |
 | `claude/hooks/` | Claude hooks: read guard, rule-edit guard, spec check, auto-format, session start, metrics |
 | `shared/git-hooks/` | Global git hooks: secret scan, format check, Conventional Commits |
@@ -31,6 +31,7 @@ This repo is the **single source of truth** for the agent setup. `install.sh` li
 | `claude/scripts/agy-delegate.sh` | Headless delegation to agy (`plan` / `write`) |
 | `shared/shell/agent-wrappers.sh` | `claude` / `agy` shell wrappers that sync skill packs before launch |
 | `shared/systemd/` | Weekly metrics report timer |
+| `tests/` | `unittest` suite for the checker and guards. Runs in this repo's pre-commit (`python3 -m unittest discover -s tests`) |
 | `docs/` | Strategy (`PATHS.md`), third-party skill notes (`vendor.md`), weekly `metrics/` |
 
 ## Install
@@ -53,6 +54,7 @@ Requirements: `bash`, `git`, `jq`, `python3` (3.11 or newer). Optional: `gitleak
 
 | Command | What it does |
 |---|---|
+| `/design <feature>` | For larger features: writes `specs/<slug>/design.md` (EARS requirements R1..., architecture, interfaces, errors, test strategy, alternatives, task breakdown) and waits for your approval before any tasks |
 | `/new-task <request>` | Writes a validated task spec in `tasks/<id>-<slug>.md`: scope, `path:line` context, acceptance criteria, check command, model choice |
 | `/run-task <id>` | Runs the pipeline in a worktree: tester writes failing tests, then the writer, then the tests, then review. It escalates by rules and stops at `ready-for-human` |
 | `/handoff` | Saves state into the task file before `/clear`. The next session is pointed at active tasks automatically |
@@ -70,11 +72,11 @@ Model tiers: the orchestrator runs on Opus. Writers run on Sonnet, or Haiku when
 | PreToolUse guard (Claude and agy) | Blocks `git push`, `git merge`, `gh pr merge`, `--no-verify` / `-n`, and changes to `core.hooksPath` |
 | Read guard (Claude) | Denies full reads or bare `cat` of text files over 400 lines (`AGENT_READ_MAX_LINES`). Search first, then read a range |
 | Rule-edit guard (Claude) | Asks before agents in other repos edit this workspace (mid-task edits invalidate the prompt cache) |
-| Spec check (Claude) | `writer` and `tester` subagents refuse to start without a valid task file |
+| Spec check (Claude) | `writer` and `tester` subagents refuse to start without a valid task file. A linked design must be `approved` and cover the task's requirements |
 | Auto-format (Claude) | Formats each edited file with the repo's own formatter config, if it has one |
 | Git `pre-commit` (everyone) | Runs the repo's own hook, then blocks `.env` files, likely secrets (`gitleaks` if installed), and unformatted files (only where the repo configures a formatter) |
 | Git `commit-msg` (everyone) | Requires Conventional Commits (`type(scope): subject`). Merge, revert and fixup messages pass |
-| Workspace `pre-commit` | `context_audit.py`: fails if the always-loaded rule files exceed their token budgets |
+| Workspace `pre-commit` | `context_audit.py` (fails if the always-loaded rule files exceed their token budgets), then the test suite |
 
 To turn the git hooks off for one repo: `git config core.hooksPath .git/hooks` inside it. Repos that set their own hooks path (husky, pre-commit) are not affected.
 
