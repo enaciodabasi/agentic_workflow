@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Summarize agent token use and agy runs into a Markdown report.
+
+Usage: metrics_report.py [--days 7] [--out <dir>]   (default out: <workspace>/docs/metrics)
+Reads ~/.local/state/agent-metrics/{sessions,agy-runs}.jsonl (override with AGENT_METRICS_DIR).
+Writes <out>/<ISO-year>-W<week>.md for the week of the period's last day, and prints the path.
+Token counts only: no prices, because subscription use is not billed per token.
+"""
+import argparse
+import json
+import os
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+WORKSPACE = Path(__file__).resolve().parent.parent.parent
+METRICS = Path(os.environ.get("AGENT_METRICS_DIR", Path.home() / ".local/state/agent-metrics"))
+F = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+
+
+def load(name, since):
+    out = []
+    p = METRICS / name
+    if not p.exists():
+        return out
+    for line in p.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+            if datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%S%z") >= since:
+                out.append(r)
+        except (ValueError, KeyError):
+            continue
+    return out
+
+
+def k(n):
+    return f"{n / 1000:,.1f}k" if n >= 1000 else str(n)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--out", default=str(WORKSPACE / "docs" / "metrics"))
+    a = ap.parse_args()
+    now = datetime.now(timezone.utc).astimezone()
+    since = now - timedelta(days=a.days)
+
+    # Cumulative records: keep the last one per session.
+    sessions = {}
+    for r in load("sessions.jsonl", since):
+        sessions[r.get("session") or id(r)] = r
+    runs = load("agy-runs.jsonl", since)
+
+    by_model = defaultdict(lambda: dict.fromkeys(F, 0))
+    by_work = defaultdict(lambda: {"sessions": 0, "out": 0, "in": 0})
+    for r in sessions.values():
+        key = f"{r.get('repo')} / {'task ' + r['task'] if r.get('task') else (r.get('branch') or '-')}"
+        by_work[key]["sessions"] += 1
+        for m, u in r.get("models", {}).items():
+            for f in F:
+                by_model[m][f] += u.get(f, 0)
+            by_work[key]["out"] += u.get("output_tokens", 0)
+            by_work[key]["in"] += sum(u.get(f, 0) for f in F[:3])
+
+    tot = {f: sum(m[f] for m in by_model.values()) for f in F}
+    all_in = tot["input_tokens"] + tot["cache_creation_input_tokens"] + tot["cache_read_input_tokens"]
+    top = [m for m in by_model if "opus" in m]
+    cheap_out = sum(u["output_tokens"] for m, u in by_model.items() if m not in top)
+
+    year, week, _ = now.isocalendar()
+    lines = [f"# Agent metrics {year}-W{week:02d}",
+             f"Period: {since:%Y-%m-%d} to {now:%Y-%m-%d} ({a.days} days). Sessions: {len(sessions)}. agy runs: {len(runs)}.", ""]
+    lines += ["## Claude tokens by model", "",
+              "| Model | Fresh input | Cache write | Cache read | Output |", "|---|---|---|---|---|"]
+    for m, u in sorted(by_model.items(), key=lambda x: -x[1]["output_tokens"]):
+        lines.append(f"| {m} | {k(u['input_tokens'])} | {k(u['cache_creation_input_tokens'])} | "
+                     f"{k(u['cache_read_input_tokens'])} | {k(u['output_tokens'])} |")
+    lines.append("")
+    if all_in:
+        lines.append(f"- Cache hit ratio (cache read / all input): {tot['cache_read_input_tokens'] / all_in:.0%}")
+    if tot["output_tokens"]:
+        lines.append(f"- Non-Opus share of output tokens (cheap-worker share): {cheap_out / tot['output_tokens']:.0%}")
+    lines += ["", "## By repo and task", "", "| Repo / task | Sessions | Input | Output |", "|---|---|---|---|"]
+    for w, v in sorted(by_work.items(), key=lambda x: -x[1]["out"]):
+        lines.append(f"| {w} | {v['sessions']} | {k(v['in'])} | {k(v['out'])} |")
+    if runs:
+        fails = [r for r in runs if r.get("exit") != 0]
+        mins = sum(r.get("secs", 0) for r in runs) / 60
+        modes = defaultdict(int)
+        for r in runs:
+            modes[r.get("mode")] += 1
+        lines += ["", "## agy runs", "",
+                  f"- Runs: {len(runs)} ({', '.join(f'{m}: {n}' for m, n in modes.items())}), total {mins:.0f} min.",
+                  f"- Failed or refused: {len(fails)}" + (f" (logs: {', '.join(r.get('log', '?') for r in fails[:5])})" if fails else "")]
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{year}-W{week:02d}.md"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(path)
+
+
+if __name__ == "__main__":
+    main()

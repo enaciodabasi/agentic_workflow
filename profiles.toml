@@ -1,0 +1,37 @@
+# Skill packs: which skills and plugins load in which repos.
+# Applied by `agent-profile sync` (shared/scripts/agent_profile.py) before claude or agy starts.
+#
+# Skills named here live in shared/skills/ and are linked into a repo only when one of its packs
+# is selected. Always-on skills live in claude/skills/ and gemini/skills/ instead.
+#
+# A pack is selected when:
+#   - a [repos] entry lists it in `packs` (explicit list, detection off), or in `add`; or
+#   - `detect` matches a tracked or untracked file name in the repo (unless listed in `skip`).
+# `plugins`: Claude plugins this pack needs on. A plugin listed by any pack is managed per repo:
+# on if a selected pack lists it, off otherwise. Unlisted plugins keep their global setting.
+
+[packs.cpp]
+detect = ["CMakeLists.txt", "meson.build", "compile_commands.json", "*.cpp", "*.cc", "*.cxx", "*.hpp", "*.hh"]
+claude = ["cpp-pro"]
+agy = ["cpp-pro"]
+plugins = { "clangd-lsp@claude-plugins-official" = true }
+
+[packs.rust]
+detect = ["Cargo.toml", "*.rs"]
+claude = ["rust-engineer"]
+agy = ["rust-engineer"]
+plugins = { "rust-analyzer-lsp@claude-plugins-official" = true }
+
+# Explicit only (no detect): add it to a repo with `add = ["docs"]`.
+[packs.docs]
+claude = ["code-documenter"]
+agy = ["code-documenter"]
+
+# Per-repo overrides. Keys are path globs (~ allowed) matched against the main repo root,
+# so all worktrees of a repo get the same packs. The last matching entry wins.
+#
+# [repos."~/projects/work/horatio"]
+# add = ["docs"]
+#
+# [repos."~/projects/personal/hfll/*"]
+# packs = ["cpp"]

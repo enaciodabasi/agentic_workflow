@@ -1,0 +1,6 @@
+[Unit]
+Description=Weekly agent token-usage report (agentic_workflow workspace)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 @WORKSPACE@/shared/scripts/metrics_report.py --days 7

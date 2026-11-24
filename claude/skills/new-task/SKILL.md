@@ -1,0 +1,25 @@
+---
+name: new-task
+description: Create a task spec file (tasks/<id>-<slug>.md) from the shared template. Use when the user describes a code change to plan or delegate.
+argument-hint: <what to change>
+---
+
+# New task spec
+
+Request: $ARGUMENTS
+
+A precise spec is what lets a cheap writer succeed on the first try. Spend effort here, not on retries.
+
+1. Find the repo root (`git rev-parse --show-toplevel`). Create `tasks/` there if it is missing.
+2. Pick the id: the highest existing `tasks/NNNN-*.md` number plus 1, zero-padded to 4 digits. Pick a short kebab-case slug.
+3. Locate the relevant code without reading whole files. Use `rg -n`, LSP, or a cheap locator subagent (`Explore`, model `haiku`) that returns `path:line` only.
+4. Copy `~/.claude/templates/task.md` to `tasks/<id>-<slug>.md` and fill every field:
+   - `branch: task/<id>-<slug>`, `worktree: ../wt/<repo-name>-<id>`, `base:` the current default branch.
+   - `writer:` the cheapest model that fits. Use `claude-haiku` only for a mechanical change with an example to copy. Otherwise use `claude-sonnet`, or `agy:<model>` for wide mechanical edits.
+   - `reviewer: opus` if the change touches auth, secrets, input parsing, shell execution, concurrency, data migration, or a public API. Otherwise `sonnet`.
+   - **Scope / In**: exact files or dirs. **Out**: nearby things that must not change.
+   - **Context**: `path:line` pointers and one existing example to follow. No pasted code.
+   - **Acceptance criteria**: observable behaviors, plus one exact `Check command`.
+5. If you cannot infer the acceptance criteria or the scope, ask the user one concise question. Do not guess.
+6. Validate: `python3 /home/naci/projects/personal/agentic_workflow/shared/scripts/check_task.py tasks/<id>-<slug>.md`. Fix until it prints `ok`.
+7. Report the path and a 3-line summary: goal, scope, check command.
