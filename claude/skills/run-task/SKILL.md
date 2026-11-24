@@ -23,11 +23,15 @@ After every step, append one line to the task's **Log**: `<date> <step> <agent>/
    - `claude-haiku` or `claude-sonnet`: spawn `writer` with the Agent tool's `model` override (`haiku` or `sonnet`).
    - `agy:<model>`: `cd <worktree> && ~/.claude/scripts/agy-delegate.sh -m <model> write -f <prompt-file>`. The prompt file says "Follow <absolute task path>". If the script refuses because of the sandbox, ask the user before using `--no-sandbox`.
 3. **Run tests**: spawn `tester` with phase `run`.
-4. **Review**: set status `review`. Spawn `reviewer` with the `model` override from the task's `reviewer:` field. Give it the task path, the worktree, and the base.
-   - `APPROVE`: go to step 5.
-   - `CHANGES_REQUESTED`: send the findings to the writer (step 2), then steps 3 and 4 again.
+4. **Budget check**: `python3 /home/naci/projects/personal/agentic_workflow/shared/scripts/diff_budget.py <task>`. Keep its output for the reviewer.
+   - On a violation, send the report to the writer once, with "reduce, or justify in your report". Then rerun steps 3 and 4.
+   - A violation that remains goes to the reviewer with the writer's justification.
+5. **Simplify**: spawn `writer` (model `sonnet`) with `mode: simplify`, the task path, and the worktree. Skip this when the diff is under about 30 net lines. Then rerun step 3. If tests fail, have the simplify pass reverted.
+6. **Review**: set status `review`. Spawn `reviewer` with the `model` override from the task's `reviewer:` field. Give it the task path, the worktree, the base, and the latest budget report.
+   - `APPROVE`: go to step 7.
+   - `CHANGES_REQUESTED`: send the findings to the writer (step 2), then steps 3, 4 and 6 again.
    - `ESCALATE`: rerun the review with model `opus`.
-5. **Done**: set status `ready-for-human`.
+7. **Done**: set status `ready-for-human`. Run the budget check once more, so the final diff size is logged.
 
 ## Escalation (count from the Log, not from memory)
 - 2 failed writer attempts on the same model: move one tier up (haiku, sonnet, opus), and note it in the Log.
@@ -35,4 +39,4 @@ After every step, append one line to the task's **Log**: `<date> <step> <agent>/
 - Any subagent reports `blocked` (spec ambiguity, out-of-scope change): stop and ask the user. Do not guess.
 
 ## Final report (5 lines max)
-Branch, worktree, check command result, review verdict, and the escalations used. The human pushes and merges.
+Branch, worktree, check command result, final diff size against the budget, review verdict, and the escalations used. The human pushes and merges.

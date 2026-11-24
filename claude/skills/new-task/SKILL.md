@@ -17,7 +17,8 @@ A precise spec is what lets a cheap writer succeed on the first try. Spend effor
    - `branch: task/<id>-<slug>`, `worktree: ../wt/<repo-name>-<id>`, `base:` the current default branch.
    - `writer:` the cheapest model that fits. Use `claude-haiku` only for a mechanical change with an example to copy. Otherwise use `claude-sonnet`, or `agy:<model>` for wide mechanical edits.
    - `reviewer: opus` if the change touches auth, secrets, input parsing, shell execution, concurrency, data migration, or a public API. Otherwise `sonnet`.
-   - **Scope / In**: exact files or dirs. **Out**: nearby things that must not change.
+   - **Scope / In**: exact files or dirs. **Out**: nearby things that must not change. **Reuse**: existing helpers or patterns to use (`path:line`), or `none` after you have searched.
+   - **budget**: size it to the change, tests included, e.g. a one-function fix `files<=2, lines<=+40`. A tight budget is the main defense against bloat. **deps**: `none` unless the user approved a package.
    - **Context**: `path:line` pointers and one existing example to follow. No pasted code.
    - **Acceptance criteria**: EARS lines with ids (`- [ ] AC1: WHEN <trigger> THE SYSTEM SHALL <response>`). Add `THE SYSTEM SHALL CONTINUE TO ...` for behavior that must not break, plus one exact `Check command`.
    - **From a design**: set `design:` and `requirements:`, then copy each covered requirement as a criterion, keeping its id (`AC1 (R2): ...`). The design must be `approved`.

@@ -92,6 +92,27 @@ def main():
         lines += ["", "## agy runs", "",
                   f"- Runs: {len(runs)} ({', '.join(f'{m}: {n}' for m, n in modes.items())}), total {mins:.0f} min.",
                   f"- Failed or refused: {len(fails)}" + (f" (logs: {', '.join(r.get('log', '?') for r in fails[:5])})" if fails else "")]
+    # Diff size per task (diff_budget.py): keep the latest record per repo and task.
+    diffs = {}
+    for r in load("diffs.jsonl", since):
+        diffs[(r.get("repo"), r.get("task"))] = r
+    if diffs:
+        over = [r for r in diffs.values() if r.get("violations")]
+        code = sum(r.get("code_added", 0) for r in diffs.values())
+        tests = sum(r.get("test_added", 0) for r in diffs.values())
+        nets = sorted(r.get("net", 0) for r in diffs.values())
+        lines += ["", "## Diff size (bloat)", "",
+                  f"- Tasks: {len(diffs)}. Median net lines: {nets[len(nets) // 2]:+d}. "
+                  f"Over budget or out of scope at last check: {len(over)}.",
+                  f"- Test:code ratio of added lines: {tests / code:.1f}" if code else "- Test:code ratio: n/a",
+                  "", "| Repo / task | Files | Net | Code + | Tests + | Budget | Deps changed | Violations |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for (repo_name, task), r in sorted(diffs.items(), key=lambda x: -x[1].get("net", 0)):
+            b = r.get("budget")
+            lines.append(f"| {repo_name} / {task} | {r.get('files')} | {r.get('net', 0):+d} | {r.get('code_added')} | "
+                         f"{r.get('test_added')} | {f'{b[0]} / +{b[1]}' if b else '-'} | "
+                         f"{', '.join(r.get('deps_changed') or []) or '-'} | {r.get('violations')} |")
+
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{year}-W{week:02d}.md"

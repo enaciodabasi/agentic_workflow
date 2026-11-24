@@ -61,6 +61,8 @@ branch: task/0001-bucket
 base: main
 design: {design}
 requirements: {reqs}
+budget: {budget}
+deps: {deps}
 ---
 
 ## Goal
@@ -69,6 +71,7 @@ Add a token bucket so the server can limit clients. Uses Vec<u8> and std::map<in
 ## Scope
 - In: src/limit.rs
 - Out: src/server.rs
+- Reuse: {reuse}
 
 ## Context
 Follow src/cache.rs:20-60.
@@ -94,9 +97,10 @@ class Repo:
         self.design = d / "design.md"
         self.design.write_text(DESIGN.format(status=status, extra_req=extra_req, t1_refs=t1_refs))
 
-    def task(self, criteria=GOOD_AC, design="specs/rate-limit/design.md", reqs="R1, R2"):
+    def task(self, criteria=GOOD_AC, design="specs/rate-limit/design.md", reqs="R1, R2",
+             budget="files<=2, lines<=+120", deps="none", reuse="src/cache.rs:20 (Bucket pattern)"):
         p = self.root / "tasks" / "0001-bucket.md"
-        p.write_text(TASK.format(criteria=criteria, design=design, reqs=reqs))
+        p.write_text(TASK.format(criteria=criteria, design=design, reqs=reqs, budget=budget, deps=deps, reuse=reuse))
         return p
 
     def close(self):
@@ -211,6 +215,44 @@ class TaskTests(unittest.TestCase):
     def test_requirements_without_design(self):
         r = Repo()
         self.assertIn("no 'design:' file", joined(check_task.problems(r.task(design=""))))
+        r.close()
+
+
+class BudgetTests(unittest.TestCase):
+    def test_parse_budget(self):
+        self.assertEqual(check_task.parse_budget("files<=3, lines<=+150"), (3, 150))
+        self.assertEqual(check_task.parse_budget("files <= 10 , lines <= 400"), (10, 400))
+        self.assertIsNone(check_task.parse_budget("small"))
+
+    def test_parse_deps(self):
+        self.assertEqual(check_task.parse_deps("none"), [])
+        self.assertEqual(check_task.parse_deps("serde, tokio"), ["serde", "tokio"])
+
+    def test_bad_budget(self):
+        r = Repo()
+        self.assertIn("must look like 'files<=3", joined(check_task.problems(r.task(budget="small"))))
+        r.close()
+
+    def test_missing_deps(self):
+        r = Repo()
+        self.assertIn("'deps' is missing", joined(check_task.problems(r.task(deps=""))))
+        r.close()
+
+    def test_bad_deps(self):
+        r = Repo()
+        self.assertIn("deps 'add some libs!'", joined(check_task.problems(r.task(deps="add some libs!"))))
+        r.close()
+
+    def test_missing_reuse_line(self):
+        r = Repo()
+        p = r.task()
+        p.write_text(p.read_text().replace("- Reuse: src/cache.rs:20 (Bucket pattern)\n", ""))
+        self.assertIn("'- Reuse:' line", joined(check_task.problems(p)))
+        r.close()
+
+    def test_reuse_none_is_fine(self):
+        r = Repo()
+        self.assertEqual(check_task.problems(r.task(reuse="none")), [])
         r.close()
 
 

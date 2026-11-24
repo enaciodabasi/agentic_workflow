@@ -27,7 +27,7 @@ This repo is the **single source of truth** for the agent setup. `install.sh` li
 | `shared/hooks/` | Push/merge/hook-bypass guard (Claude and agy), formatter helper |
 | `claude/hooks/` | Claude hooks: read guard, rule-edit guard, spec check, auto-format, session start, metrics |
 | `shared/git-hooks/` | Global git hooks: secret scan, format check, Conventional Commits |
-| `shared/scripts/` | `agent_profile.py`, `check_task.py`, `metrics_report.py`, `context_audit.py` |
+| `shared/scripts/` | `agent_profile.py`, `check_task.py`, `diff_budget.py`, `metrics_report.py`, `context_audit.py` |
 | `claude/scripts/agy-delegate.sh` | Headless delegation to agy (`plan` / `write`) |
 | `shared/shell/agent-wrappers.sh` | `claude` / `agy` shell wrappers that sync skill packs before launch |
 | `shared/systemd/` | Weekly metrics report timer |
@@ -73,6 +73,8 @@ Model tiers: the orchestrator runs on Opus. Writers run on Sonnet, or Haiku when
 | Read guard (Claude) | Denies full reads or bare `cat` of text files over 400 lines (`AGENT_READ_MAX_LINES`). Search first, then read a range |
 | Rule-edit guard (Claude) | Asks before agents in other repos edit this workspace (mid-task edits invalidate the prompt cache) |
 | Spec check (Claude) | `writer` and `tester` subagents refuse to start without a valid task file. A linked design must be `approved` and cover the task's requirements |
+| Diff budget (`/run-task`) | `diff_budget.py` checks each task's diff against its `budget:` (files, net lines), Scope In, and `deps:`. Violations go back to the writer, then to the reviewer |
+| Anti-bloat pass (`/run-task`) | A `writer` in `mode: simplify` deletes what the criteria do not need before review. The reviewer treats deletable code or tests as findings |
 | Auto-format (Claude) | Formats each edited file with the repo's own formatter config, if it has one |
 | Git `pre-commit` (everyone) | Runs the repo's own hook, then blocks `.env` files, likely secrets (`gitleaks` if installed), and unformatted files (only where the repo configures a formatter) |
 | Git `commit-msg` (everyone) | Requires Conventional Commits (`type(scope): subject`). Merge, revert and fixup messages pass |
@@ -102,6 +104,7 @@ To add a pack: put the skill in `shared/skills/<name>/`, then add it to a pack i
 ## Metrics
 
 - **Per session:** Claude token use (fresh input, cache writes and reads, output, per model and task) goes to `~/.local/state/agent-metrics/sessions.jsonl`. agy runs log their duration and outcome.
+- **Per task:** diff size, test:code ratio, dependency changes and budget violations go to `diffs.jsonl`.
 - **Weekly:** a report goes to `docs/metrics/<year>-W<week>.md` on Mondays at 09:00. Run it by hand with `python3 shared/scripts/metrics_report.py --days 7`.
 - **Live:** the statusline shows context use, session cost (API-equivalent), and the 5h and 7d usage limits.
 

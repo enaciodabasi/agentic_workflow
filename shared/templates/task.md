@@ -9,6 +9,8 @@ branch: task/NNNN-<slug>
 base: main
 design:             # specs/<slug>/design.md when the task comes from a design, else empty
 requirements:       # design requirement ids this task covers, e.g. R1, R3
+budget: files<=3, lines<=+150   # max files changed and net lines added, tests included. Size it to the task.
+deps: none          # new dependencies allowed (comma-separated names), or none
 ---
 
 ## Goal
@@ -17,6 +19,7 @@ requirements:       # design requirement ids this task covers, e.g. R1, R3
 ## Scope
 - In: <exact files or directories the writer may touch>
 - Out: <things that look related but must not change>
+- Reuse: <existing helpers or patterns to use instead of writing new ones, as path:line, or none>
 
 ## Context
 <Only what the writer needs and cannot cheaply find: relevant functions as path:line,

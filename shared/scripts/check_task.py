@@ -5,7 +5,8 @@ Usage: check_task.py <file>     exit 0 and print "ok" if valid, else exit 1 with
 The file type is chosen by name: design.md is a design, anything else is a task.
 Also imported by the Claude spec-check hook (claude/hooks/pretool_guards.py).
 
-Task rules: required frontmatter, Goal/Scope/Acceptance sections filled, an "- In:" scope line,
+Task rules: required frontmatter (incl. budget and deps), Goal/Scope/Acceptance sections filled,
+"- In:" and "- Reuse:" scope lines,
 EARS acceptance criteria with unique AC ids, a real check command. If `design:` is set, the design
 must exist, be valid and approved, and every id in `requirements:` must exist there and appear
 in an acceptance criterion.
@@ -18,7 +19,7 @@ from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 
-TASK_FIELDS = ("id", "title", "status", "branch", "worktree", "base")
+TASK_FIELDS = ("id", "title", "status", "branch", "worktree", "base", "budget", "deps")
 TASK_SECTIONS = ("Goal", "Scope", "Acceptance criteria")
 TASK_STATUSES = {"todo", "tests", "writing", "review", "ready-for-human", "blocked"}
 
@@ -28,6 +29,20 @@ DESIGN_SECTIONS = ("Problem", "Requirements", "Architecture", "Interfaces", "Err
 DESIGN_STATUSES = {"draft", "approved", "superseded"}
 
 SHALL = re.compile(r"\bSHALL\b", re.I)
+BUDGET = re.compile(r"^files\s*<=\s*(\d+)\s*,\s*lines\s*<=\s*\+?(\d+)$")
+DEPS = re.compile(r"^(none|[\w@./-]+(\s*,\s*[\w@./-]+)*)$")
+
+
+def parse_budget(value: str):
+    """'files<=3, lines<=+150' -> (3, 150), or None if malformed."""
+    m = BUDGET.match(value.strip())
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def parse_deps(value: str) -> list[str]:
+    """'none' -> [], 'serde, tokio' -> ['serde', 'tokio']."""
+    v = value.strip()
+    return [] if v in ("", "none") else [d.strip() for d in v.split(",") if d.strip()]
 
 
 def _placeholder_re(template: str) -> re.Pattern:
@@ -145,6 +160,12 @@ def task_problems(path: Path) -> list[str]:
     scope = sections.get("Scope", "")
     if scope and not re.search(r"^-\s*In:\s*\S", scope, re.M):
         out.append("Scope needs an '- In:' line naming the files or dirs the writer may touch")
+    if scope and not re.search(r"^-\s*Reuse:\s*\S", scope, re.M):
+        out.append("Scope needs a '- Reuse:' line: existing helpers to use (path:line), or 'none'")
+    if fields.get("budget") and parse_budget(fields["budget"]) is None:
+        out.append(f"budget '{fields['budget']}' must look like 'files<=3, lines<=+150'")
+    if fields.get("deps") and not DEPS.match(fields["deps"]):
+        out.append(f"deps '{fields['deps']}' must be 'none' or comma-separated package names")
     acc = sections.get("Acceptance criteria", "")
     if acc and not re.search(r"Check command:\s*`[^`<]+`", acc):
         out.append("Acceptance criteria needs 'Check command: `<command>`' with a real command")
