@@ -6,6 +6,8 @@ The rest of this file adds only what is specific to Claude Code.
 
 ## Roles and pipeline
 
+This section applies only during `/run-task`, or when working from a task file. In a normal session, read and edit code yourself, and work directly.
+
 | Role | Who | Model tier |
 |---|---|---|
 | Orchestrator | Main session | Top tier (Opus). Plans, writes specs, decides. Does little hands-on work. |

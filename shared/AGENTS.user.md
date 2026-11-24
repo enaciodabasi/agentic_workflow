@@ -23,7 +23,8 @@ Quality is never traded for tokens. When the two conflict, pay the tokens and sa
 
 ## Roles
 
-Orchestrator (top tier) plans and writes task specs. Writers (mid or cheap) implement. Tester writes tests from the spec and runs them, never fixes source. Reviewer (mid, top tier for risky diffs) is read-only. The human alone pushes and merges.
+Roles apply only in pipeline runs (`/run-task`, or when you were handed a task file): the orchestrator (top tier) plans and writes task specs, writers (mid or cheap) implement, the tester writes tests from the spec and runs them without fixing source, and the reviewer (mid, top tier for risky diffs) is read-only.
+In a normal session, where the user prompts directly, there are no roles. Do the work yourself. Do not create task files, worktrees, or subagents unless the user asks or a large read needs isolating. In every mode, the human alone pushes and merges.
 
 ## Shared state lives in files, not chat
 
@@ -46,8 +47,9 @@ Any agent must be able to pick up work from the repo alone.
 
 ## Git and safety
 
-- Work on a branch and worktree per task.
-- Agents may commit locally on task branches, in Conventional Commits format. Never commit on `main`.
+- Pipeline runs: one branch and worktree per task. Commit locally on the task branch, never on `main`.
+- Normal sessions: commit only when the user asks, on the current branch or the one the user names, `main` included.
+- Always use the Conventional Commits format.
 - Never run `git push`, `git merge`, or `gh pr merge`. Only the human pushes and merges. A PreToolUse hook (`shared/hooks/block-push-merge.sh`) blocks these for Claude and `agy`. It is a backstop, not the only guard.
 - Never commit secrets, `.env` files, credentials, or local settings.
 - Confirm before destructive or outward-facing actions: force-push, deleting branches or files, publishing, sending to external services.
