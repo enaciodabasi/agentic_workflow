@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: ready-for-human
+status: tests
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -9,7 +9,7 @@ branch: task/0007-agy-pipeline-plugin
 base: feat/agy-orchestrator
 design: specs/agy-orchestrator/design.md
 requirements: R6, R7, R18
-budget: files<=22, lines<=+520
+budget: files<=25, lines<=+620
 deps: none
 ---
 
@@ -17,8 +17,8 @@ deps: none
 Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-task`, `run-task`, and `handoff`, the orchestrator rules, and install wiring, then run it end to end.
 
 ## Scope
-- In: gemini/plugins/agentic-pipeline/ (plugin.json, rules/orchestrator.md, skills/, agents/ regenerated); shared/scripts/build_agy_agents.py (add `-pro` variants of writer and reviewer, `model: pro`); shared/pipeline/ (new: role-neutral bodies of design, new-task, handoff); claude/skills/{design,new-task,handoff}/SKILL.md (point to shared bodies); gemini/GEMINI.user.md (role line only); install.sh (run build_agy_agents.py)
-- Out: claude/skills/run-task/SKILL.md, claude/agents/, hooks (0004, 0005)
+- In: gemini/plugins/agentic-pipeline/ (plugin.json, rules/orchestrator.md, skills/, agents/ regenerated); shared/scripts/build_agy_agents.py (add `-pro` variants of writer and reviewer, `model: pro`); shared/pipeline/ (new: role-neutral bodies of design, new-task, handoff); claude/skills/{design,new-task,handoff}/SKILL.md (point to shared bodies); gemini/GEMINI.user.md (role line only); install.sh (run build_agy_agents.py; register `pretool_guards.py agy` on `run_command` in the global ~/.gemini/config/hooks.json entry, next to the push guard); claude/hooks/pretool_guards.py (agy `BypassSandbox` guard only); claude/scripts/agy-delegate.sh (sandbox fallback check only); tests/test_guards.py, tests for agy-delegate.sh
+- Out: claude/skills/run-task/SKILL.md, claude/agents/, other hook changes (0004, 0005), dropping `--dangerously-skip-permissions` from agy-delegate.sh
 - Reuse: claude/skills/run-task/SKILL.md (step structure to mirror), gemini/skills/subcontractor-protocol/SKILL.md (agy skill format), json_update in install.sh:36
 
 ## Context
@@ -34,6 +34,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - [ ] AC2 (R7): WHILE agy orchestrates `/run-task` THE SYSTEM SHALL run the tester, writer, and reviewer as agy subagents through `invoke_subagent` with the worktree named in the task, and SHALL run a writer or reviewer through Claude (`claude-delegate.sh`) only when the task's `writer:` or `reviewer:` field names a Claude model.
 - [ ] AC3 (R18): WHEN the agy `new-task` skill creates a task THE SYSTEM SHALL default `writer:` to `agy-flash` and `reviewer:` to `agy-pro`, and SHALL use Claude values only when the user asks for Claude.
 - [ ] AC4: THE SYSTEM SHALL CONTINUE TO let the Claude `/design`, `/new-task`, and `/handoff` skills produce the same files as before.
+- [ ] AC5: IF an agy `run_command` call sets `BypassSandbox: true` THEN THE SYSTEM SHALL deny it with a reason telling the agent to make the command work inside the sandbox, in agy-orchestrated repos (plugin hooks) and in delegated agy runs (global hooks).
+- [ ] AC6: IF agy reports "terminal sandbox is not available" during an `agy-delegate.sh` write-mode run THEN THE SYSTEM SHALL fail the run with a non-zero exit and an error naming the cause, unless `--no-sandbox` was given.
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
@@ -57,6 +59,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 e2e run2 (reviewer: sonnet) -> PASS: tester, writer, review via claude-delegate.sh plan (2 rounds: CHANGES_REQUESTED on tracked __pycache__, then APPROVE after writer fix); ready-for-human, 3/3 tests; 328s; claude-delegate tokens in agent-metrics sessions.jsonl (sonnet round1 out 2289, round2 out 1786); agy printed none; real workspace and worktree status unchanged
 
 - 2026-11-27 done -> ready-for-human; final budget (manual): 20 files changed, 441 insertions(+), 47 deletions(-); open: agy's own sandbox unavailable, so --mode auto fell back to default mode
+- 2026-11-27 finding: e2e runs were not really sandboxed. agy reads kernel.apparmor_restrict_unprivileged_userns and skipped its sandbox; agy-delegate.sh only probed bwrap. The user added /etc/apparmor.d/agy, and the sandbox now runs, but agy retried a blocked write with `BypassSandbox: true` and escaped (auto mode, no skip-permissions flag)
+- 2026-11-27 decision (user): reopen 0007. Add the BypassSandbox deny guard (plugin and global hooks) and make agy-delegate.sh fail when agy falls back from the sandbox. Keep --dangerously-skip-permissions. Budget files<=25, lines<=+620. Rerun e2e after
 
 ## Handoff
 
