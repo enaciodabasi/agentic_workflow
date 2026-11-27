@@ -185,11 +185,6 @@ class AgyGuards(unittest.TestCase):
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-
 class AgyRegistration(unittest.TestCase):
     def test_ac3_hooks_json_registers_guards(self):
         hooks = json.loads((W / "gemini" / "plugins" / "agentic-pipeline" / "hooks.json").read_text())["PreToolUse"]
@@ -203,3 +198,7 @@ class AgyRegistration(unittest.TestCase):
         for tool in ("read_file", "edit_file", "write_file", "run_command", "invoke_subagent"):
             self.assertTrue(runs(tool, "pretool_guards.py"), tool)
         self.assertTrue(runs("run_command", "block-push-merge.sh"))
+
+
+if __name__ == "__main__":
+    unittest.main()
