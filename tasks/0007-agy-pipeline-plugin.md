@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: writing
+status: review
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -76,6 +76,7 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 finding: in the sandbox agy cannot commit (`.git/index.lock: read-only file system`), so subagent commits fail and work stays uncommitted, yet run-task still reaches ready-for-human. agy also warns "--mode auto is not available for this account", so it runs in default mode with skip-permissions; the sandbox itself is active. The installed plugin hooks.json points at the main workspace, which is fixed by merging
 - 2026-11-27 decision (user): agy-delegate.sh commits leftover changes after write runs (AC7). run-task tells subagents not to commit and blocks ready-for-human on a dirty tree, except a read-only .git, logged (AC8). The auto-mode message only warns (AC9). Budget lines<=+720
 - 2026-11-27 tests-write tester/sonnet -> +5 AC7-AC9 tests, 3 fail as expected
+- 2026-11-27 writer writer/sonnet -> 39c9706, suite 128 OK; budget (manual) 24 files, +659 -52 within lines<=+720
 
 ## Handoff
 
