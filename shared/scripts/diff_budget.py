@@ -41,7 +41,14 @@ def scope_entries(scope: str):
     m = re.search(r"^-\s*In:\s*(.+)$", scope, re.M)
     if not m:
         return []
-    return [e.strip().strip("`").strip() for e in re.split(r",|\s+and\s+", m.group(1)) if e.strip()]
+    # Drop notes like "(new)" or "(comment lines only)", then split on ; , or "and" outside braces.
+    text = re.sub(r"\s*\([^()]*\)", "", m.group(1))
+    out = []
+    for e in re.split(r"[;,](?![^{]*\})|\s+and\s+", text):
+        e = e.strip().strip("`").strip()
+        b = re.search(r"\{([^{}]*)\}", e)  # fnmatch has no braces: expand a/{x,y}/z by hand
+        out += [e[:b.start()] + x.strip() + e[b.end():] for x in b.group(1).split(",")] if b else [e] if e else []
+    return out
 
 
 def in_scope(path: str, entries) -> bool:

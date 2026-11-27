@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -99,6 +100,15 @@ class DiffBudget(unittest.TestCase):
         rc, out = self.run_check()
         self.assertEqual(rc, 1)
         self.assertIn("outside Scope In: NOTES.md", out)
+
+    def test_scope_entries_formats_used_in_task_files(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from diff_budget import scope_entries
+        self.assertEqual(scope_entries("- In: a.py; b/c.md (comment lines only); `d/` (new)"),
+                         ["a.py", "b/c.md", "d/"])
+        self.assertEqual(scope_entries("- In: p/ (x.json, y/); s/{a,b}/S.md (note); t.sh"),
+                         ["p/", "s/a/S.md", "s/b/S.md", "t.sh"])
+        self.assertEqual(scope_entries("- In: src/, tests/ and docs/"), ["src/", "tests/", "docs/"])
 
     def test_unlisted_dependency(self):
         with open(self.repo / "Cargo.toml", "a") as fh:
