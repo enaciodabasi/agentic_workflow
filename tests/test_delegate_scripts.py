@@ -204,6 +204,13 @@ class AgyDelegateSandboxFailure(Base):
         r = self.write("--no-sandbox")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_0007_sandbox_fallback_recorded_in_metrics(self):
+        self.fake_agy(self.MSG)
+        self.write()
+        rec = [json.loads(l) for l in (self.t / "metrics" / "agy-runs.jsonl").read_text().splitlines()]
+        self.assertEqual(rec[-1]["exit"], 4)
+        self.assertEqual(rec[-1]["mode"], "write")
+
     def test_0007_ac6_normal_output_succeeds(self):
         self.fake_agy("all done")
         r = self.write()

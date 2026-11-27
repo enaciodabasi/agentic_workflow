@@ -195,6 +195,28 @@ class AgyGuards(unittest.TestCase):
         r = run(["python3", str(PRETOOL)], p)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
+    def test_0007_hardening_lowercase_bypass_denied(self):
+        r = self.call("run_command", {"CommandLine": "echo hi", "bypassSandbox": True})
+        self.assertEqual(json.loads(r.stdout)["decision"], "deny")
+
+    def test_0007_hardening_crashing_payload_with_bypass_denied(self):
+        for args in ('{"CommandLine": "x", "BypassSandbox": true}', '{"bypasssandbox": true}'):
+            r = self.call("run_command", args)
+            self.assertEqual(r.returncode, 0)
+            out = json.loads(r.stdout)
+            self.assertEqual(out["decision"], "deny", args)
+            self.assertIn("sandbox", out["reason"].lower())
+
+    def test_0007_hardening_crashing_payload_without_bypass_allowed(self):
+        r = self.call("run_command", '{"CommandLine": "echo hi"}')
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_0007_hardening_claude_decisions_unchanged(self):
+        p = {"tool_name": "Bash", "cwd": str(self.d), "tool_input": {"command": f"cat {self.d / 'big.txt'}"}}
+        self.assertEqual(json.loads(run(["python3", str(PRETOOL)], p).stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        p = {"tool_name": "Bash", "cwd": str(self.d), "tool_input": {"command": "echo hi"}}
+        self.assertEqual(run(["python3", str(PRETOOL)], p).stdout, "")
+
     def test_ac5_claude_default_unchanged(self):
         for extra in ([], ["claude"]):
             p = {"tool_name": "Read", "cwd": str(self.d), "tool_input": {"file_path": str(self.d / "big.txt")}}
