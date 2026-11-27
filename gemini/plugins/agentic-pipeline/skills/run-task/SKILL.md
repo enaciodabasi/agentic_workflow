@@ -23,6 +23,9 @@ Model values in the task's `writer:` and `reviewer:` fields:
 - A Claude value (`claude-haiku`, `claude-sonnet`, `sonnet`, `opus`): use Claude only for that role, and only when the field names a Claude model. Pass the prompt on stdin, not as a file in the worktree (write mode refuses a dirty tree): `cd <worktree> && /home/naci/projects/personal/agentic_workflow/claude/scripts/claude-delegate.sh -m <haiku|sonnet|opus> write -f -` for a writer, or `plan` for a reviewer. The prompt says "Follow <absolute task path>" and names the worktree.
 - The tester is always an agy subagent.
 
+## Commits
+Subagents must not commit. The orchestrator commits after each step when `.git` is writable. Never set `ready-for-human` with uncommitted changes, unless a commit failed because `.git` is read-only; then note in the Log that the delegate commits after the run.
+
 ## Steps
 After every step, append one line to the task's **Log**: `<date> <step> <agent>/<model> -> <result>`. The log is the handoff: if context is compacted or cleared, the next session resumes from it.
 

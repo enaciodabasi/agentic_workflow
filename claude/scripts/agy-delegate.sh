@@ -129,6 +129,17 @@ if [ "$mode" = write ] && [ "$no_sandbox" != 1 ] && grep -q "terminal sandbox is
   [ "$status" != 0 ] || status=4
 fi
 
+if [ "$mode" = write ] && [ "$status" != 4 ] && [ -n "$(git status --porcelain)" ]; then
+  now="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+  case "$now" in
+    ""|main|master|"$default_branch") echo "agy-delegate: not committing: agy left HEAD on '${now:-detached}'." >&2; [ "$status" != 0 ] || status=5 ;;
+    *) if ! { git add -A && git commit -q -m "chore($now): commit agy write-run changes"; }; then
+         echo "agy-delegate: commit failed (hook rejected it?); changes kept in the tree." >&2
+         [ "$status" != 0 ] || status=5
+       fi ;;
+  esac
+fi
+
 # Metrics: one record per run (agy reports no token counts, so duration and outcome only).
 metrics="${AGENT_METRICS_DIR:-$HOME/.local/state/agent-metrics}"
 mkdir -p "$metrics"
@@ -147,5 +158,6 @@ echo "---"
 if grep -q "terminal sandbox is not available" "$log"; then
   echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
 fi
+grep -q -e "--mode auto is not available" "$log" && echo "WARNING: agy reported --mode auto is not available."
 echo "agy exit: $status | workspace: $root | full log: $log ($(wc -l <"$log") lines)"
 exit "$status"
