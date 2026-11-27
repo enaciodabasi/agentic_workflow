@@ -110,6 +110,13 @@ class AgyRunTask(unittest.TestCase):
         self.assertRegex(t, r"(?i)delegate[^.\n]*commit|commit[^.\n]*delegate")
         self.assertRegex(t, r"(?i)\blog")
 
+    def test_0007_review_commits_section_delegate_conditional(self):
+        m = re.search(r"(?s)## Commits\n(.*?)(\n## |\Z)", self.t)
+        self.assertTrue(m, "no Commits section")
+        c = m.group(1)
+        self.assertRegex(c, r"(?i)agy-delegate\.sh[^.\n]*(start|launch|run)|(start|launch)[^.\n]*agy-delegate\.sh")
+        self.assertRegex(c, r"(?i)(tell|report|warn|inform|say)[^.\n]*user[^.\n]*uncommitted|uncommitted[^.\n]*(tell|report|warn|inform)[^.\n]*user")
+
     def test_ac2_escalation_ladder(self):
         for s in ("agy-flash", "agy-pro", "inherit", "ESCALATE", "opus"):
             self.assertIn(s, self.t)

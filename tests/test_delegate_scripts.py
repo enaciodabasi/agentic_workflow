@@ -251,6 +251,8 @@ class AgyDelegateCommitAndAuto(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(int(self.out("rev-list", "--count", "HEAD")), before + 1)
         self.assertRegex(self.out("log", "-1", "--format=%s"), self.CC)
+        self.assertTrue(self.out("log", "-1", "--format=%s").startswith("chore(agy): "))
+        self.assertIn("task/x", self.out("log", "-1", "--format=%b"))
         self.assertEqual(self.out("status", "--porcelain"), "")
         self.assertEqual(self.out("rev-parse", "--abbrev-ref", "HEAD"), "task/x")
         self.assertIn("leftover.txt", self.out("show", "--name-only", "--format=", "HEAD"))
@@ -271,6 +273,38 @@ class AgyDelegateCommitAndAuto(Base):
         r = self.run_mode("write")
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual(self.out("rev-parse", "HEAD"), head)
+
+    def fake_agy_marker(self):
+        a = self.bindir / "agy"
+        a.write_text("#!/usr/bin/env bash\ntouch \"$(dirname \"$0\")/agy-ran\"\necho done\n")
+        a.chmod(0o755)
+        return self.bindir / "agy-ran"
+
+    def test_0007_review_write_refuses_dirty_tree(self):
+        for dirty in ("untracked", "modified"):
+            with self.subTest(dirty):
+                self.git("reset", "-q", "--hard")
+                self.git("clean", "-fdq")
+                if dirty == "modified":
+                    (self.repo / "tracked.txt").write_text("a\n")
+                    self.git("add", "tracked.txt")
+                    self.git("commit", "-q", "-m", "chore: add tracked")
+                    (self.repo / "tracked.txt").write_text("b\n")
+                else:
+                    (self.repo / "dirty.txt").write_text("x\n")
+                marker = self.fake_agy_marker()
+                marker.unlink(missing_ok=True)
+                r = self.run_mode("write")
+                self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertRegex((r.stdout + r.stderr).lower(), r"clean|dirty|uncommitted")
+                self.assertFalse(marker.exists(), "agy ran on a dirty tree")
+
+    def test_0007_review_plan_runs_on_dirty_tree(self):
+        (self.repo / "dirty.txt").write_text("x\n")
+        marker = self.fake_agy_marker()
+        r = self.run_mode("plan")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(marker.exists())
 
     def test_0007_ac9_auto_mode_notice_warns_without_failing(self):
         self.fake_agy(text=self.AUTO)
