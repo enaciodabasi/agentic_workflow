@@ -81,7 +81,7 @@ def main():
         path = out / "sessions.jsonl"
         old = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
         kept = [x for x in old if x.strip() and session_of(x) != rec["session"]]
-        tmp = path.with_suffix(".tmp")
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text("\n".join(kept + [json.dumps(rec)]) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     except Exception:

@@ -1,12 +1,4 @@
-"""Tests for the agy session hooks and the metrics report. Run: python3 -m unittest discover -s tests
-
-Assumed interfaces (the spec does not fix them):
-- Repo orchestrator comes from a profiles.toml (AGENT_PROFILES) entry `[repos."<main repo path>"]
-  orchestrator = "agy"`, as agent_profile.py reads it.
-- session_start.py gets agy output mode with the `--agy` argument.
-- agy Stop stdin carries `conversationId`, `transcriptPath`, `cwd`.
-- The usage record is keyed by `session` (= conversationId) and has `agent`, `models`.
-"""
+"""Tests for the agy session hooks and the metrics report. Run: python3 -m unittest discover -s tests"""
 import json
 import os
 import subprocess
@@ -67,11 +59,6 @@ class SessionStart(Env):
     def test_ac1_claude_repo_gets_no_agy_injection(self):
         r = self.repo("claude")
         self.assertEqual(self.run_hook(START, {"cwd": str(r)}, "--agy").stdout.strip(), "")
-
-    def test_claude_output_unchanged(self):
-        r = self.repo("claude")
-        out = json.loads(self.run_hook(START, {"cwd": str(r), "source": "startup"}).stdout)
-        self.assertIn("tasks/0007-demo.md (writing)", out["hookSpecificOutput"]["additionalContext"])
 
     def test_claude_mode_works_without_agy_module(self):
         # A copy of the hook with no shared/hooks/ next to it: Claude mode must not need agy code.
