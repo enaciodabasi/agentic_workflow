@@ -139,6 +139,7 @@ fi
 # ---------- Antigravity (agy) ----------
 GB="$G/backup-$TS"
 mkdir -p "$G/config"
+python3 "$W/shared/scripts/build_agy_agents.py"
 link "$W/gemini/GEMINI.user.md" "$G/GEMINI.md" "$GB"
 
 # Global agy skills: gemini/skills only. Pack skills (shared/skills) are added per repo by agent-profile.
@@ -147,7 +148,7 @@ json_update "$G/config/skills.json" "$GB" '
   --arg w "$W/" --arg a "$W/gemini/skills"
 
 json_update "$G/config/hooks.json" "$GB" '
-  .["agentic-workflow"] = {PreToolUse: [{matcher: "run_command", hooks: [{type: "command", command: $c, timeout: 10}]}]}' \
-  --arg c "$GUARD agy"
+  .["agentic-workflow"] = {PreToolUse: [{matcher: "run_command", hooks: [{type: "command", command: $c, timeout: 10}]}, {matcher: "run_command", hooks: [{type: "command", command: $p, timeout: 10}]}]}' \
+  --arg c "$GUARD agy" --arg p "python3 $W/claude/hooks/pretool_guards.py agy"
 
 echo "done"

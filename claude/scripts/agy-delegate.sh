@@ -85,6 +85,7 @@ else
   case "$branch" in
     main|master|"$default_branch") die "write mode refuses branch '$branch'. Create a task branch or worktree first." ;;
   esac
+  [ -z "$(git status --porcelain)" ] || die "write mode needs a clean working tree"
   if bwrap --unshare-user --ro-bind / / true >/dev/null 2>&1; then
     flags+=(--mode auto --sandbox --dangerously-skip-permissions)
   elif [ "$no_sandbox" = 1 ]; then
@@ -123,6 +124,23 @@ set -e
 # agy exits 0 even when a permission denial left it with no output.
 if [ "$status" = 0 ] && grep -q "^jetski: no output produced" "$log"; then status=3; fi
 
+# Depends on agy's exact message "terminal sandbox is not available" (agy fell back to unsandboxed default mode).
+if [ "$mode" = write ] && [ "$no_sandbox" != 1 ] && grep -q "terminal sandbox is not available" "$log"; then
+  echo "agy-delegate: sandbox unavailable: agy fell back to unsandboxed default mode, so this write run is not trusted." >&2
+  [ "$status" != 0 ] || status=4
+fi
+
+if [ "$mode" = write ] && [ "$status" != 4 ] && [ -n "$(git status --porcelain)" ]; then
+  now="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+  case "$now" in
+    ""|main|master|"$default_branch") echo "agy-delegate: not committing: agy left HEAD on '${now:-detached}'." >&2; [ "$status" != 0 ] || status=5 ;;
+    *) if ! { git add -A && git commit -q -m "chore(agy): commit agy write-run changes" -m "Branch: $now"; }; then
+         echo "agy-delegate: commit failed (hook rejected it?); changes kept in the tree." >&2
+         [ "$status" != 0 ] || status=5
+       fi ;;
+  esac
+fi
+
 # Metrics: one record per run (agy reports no token counts, so duration and outcome only).
 metrics="${AGENT_METRICS_DIR:-$HOME/.local/state/agent-metrics}"
 mkdir -p "$metrics"
@@ -138,6 +156,9 @@ jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S%z)" --arg mode "$mode" --arg model "$
 
 tail -n "$lines" "$log"
 echo "---"
-grep -q "terminal sandbox is not available" "$log" && echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
+if grep -q "terminal sandbox is not available" "$log"; then
+  echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
+fi
+grep -q -e "--mode auto is not available" "$log" && echo "WARNING: agy reported --mode auto is not available."
 echo "agy exit: $status | workspace: $root | full log: $log ($(wc -l <"$log") lines)"
 exit "$status"

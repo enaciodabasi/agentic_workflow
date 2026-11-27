@@ -6,7 +6,7 @@ The rest of this file adds only what is specific to Antigravity.
 
 ## Your usual role
 
-You are usually a subcontractor that Claude Code (the orchestrator) invokes headlessly with `agy -p`.
+You are usually a subcontractor that Claude Code (the orchestrator) invokes headlessly with `agy -p`, unless a rule in this repo says you orchestrate.
 Typical jobs: repo-wide scans, large-context reading, mass test generation, mechanical multi-file edits, and second-opinion reviews.
 
 - Treat the prompt as a complete spec. Do only what it asks, inside the files it names.

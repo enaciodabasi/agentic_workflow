@@ -97,6 +97,26 @@ class BuildAgyAgents(unittest.TestCase):
         r = run("--check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_0007_pro_variants(self):
+        """Task 0007 scope: writer-pro and reviewer-pro, model pro, otherwise like the base agent."""
+        self.assertEqual(run().returncode, 0)
+        for role in ("writer", "reviewer"):
+            fm, body = split(OUT / f"{role}-pro.md")
+            base_fm, _ = split(OUT / f"{role}.md")
+            self.assertEqual(fm["name"], f"{role}-pro")
+            self.assertEqual(fm["model"], "pro")
+            self.assertEqual(fm["tools"], base_fm["tools"])
+            self.assertEqual(body, split(SRC / f"{role}.md")[1])
+
+    def test_0007_check_covers_pro_variants(self):
+        self.assertEqual(run().returncode, 0)
+        (OUT / "writer-pro.md").unlink()
+        self.assertEqual(run("--check").returncode, 1)
+        self.assertEqual(run().returncode, 0)
+        f = OUT / "reviewer-pro.md"
+        f.write_text(f.read_text() + "\ndrift\n")
+        self.assertEqual(run("--check").returncode, 1)
+
     def test_ac3_sources_unmodified(self):
         run()
         run("--check")

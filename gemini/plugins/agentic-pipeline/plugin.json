@@ -1,0 +1,4 @@
+{
+  "name": "agentic-pipeline",
+  "description": "Pipeline skills (design, new-task, run-task, handoff) and orchestrator rules for agy, with tester, writer, and reviewer subagents."
+}

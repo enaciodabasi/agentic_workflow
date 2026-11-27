@@ -39,6 +39,7 @@ def build():
         fields = {k.strip(): v.strip() for k, v in fields.items()}
         out[f"{role}.md"] = render(role, fields, m.group(2), MODELS[fields["model"]])
         if role in INHERIT:
+            out[f"{role}-pro.md"] = render(f"{role}-pro", fields, m.group(2), "pro")
             out[f"{role}-inherit.md"] = render(f"{role}-inherit", fields, m.group(2), "inherit")
     return out
 
