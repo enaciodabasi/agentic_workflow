@@ -40,6 +40,9 @@ Make `pretool_guards.py` handle agy hook payloads, and add the plugin `hooks.jso
 - 2026-11-27 setup worktree ../wt/agentic_workflow-0004 -> ok
 - 2026-11-27 tests-write tester/sonnet -> 8 agy tests, 5 fail as expected (AC1, AC2); open: agy file-tool arg key assumed `AbsolutePath`, unconfirmed
 - 2026-11-27 decision (user): probe agy for real file-tool arg keys before implementing
+- 2026-11-27 writer writer/sonnet -> 28fa60d, suite OK; probe: agy arg keys `Path`, `StartLine`, `EndLine` (read_file), `Path`, `Target`, `Replacement` (edit_file); write_file not probed; tests still use `AbsolutePath`
+- 2026-11-27 tests-run tester/sonnet -> 94/94 pass (tests switched to `Path`, ranged-read test added)
+- 2026-11-27 budget -> +152 -19, 4 files; only violation is the task file (pipeline Log). Note: diff_budget.py resolves `worktree:` wrongly when given the worktree copy of the task file; run it on the main-tree path
 - 2026-11-27 probe (agy-delegate plan, throwaway PreToolUse hook, hooks.json restored): read_file args `Path` (+ `StartLine`, `EndLine` for a range), edit_file args `Path`, `Target`, `Replacement`; key is `Path`, not `AbsolutePath`. write_file not probed; guard accepts `Path` or `AbsolutePath`. Plan mode did not block edit_file.
 
 ## Handoff
