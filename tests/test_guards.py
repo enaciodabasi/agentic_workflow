@@ -178,6 +178,23 @@ class AgyGuards(unittest.TestCase):
             r = subprocess.run(["python3", str(PRETOOL), "agy"], input=bad, capture_output=True, text=True)
             self.assertEqual((r.returncode, r.stdout), (0, ""), bad)
 
+    def test_0007_ac5_bypass_sandbox_denied(self):
+        r = self.call("run_command", {"CommandLine": "echo hi", "BypassSandbox": True})
+        self.assertEqual(r.returncode, 0)
+        out = json.loads(r.stdout)
+        self.assertEqual(out["decision"], "deny")
+        self.assertIn("sandbox", out["reason"].lower())
+
+    def test_0007_ac5_no_bypass_allowed(self):
+        for extra in ({"BypassSandbox": False}, {}):
+            r = self.call("run_command", {"CommandLine": "echo hi", **extra})
+            self.assertEqual((r.returncode, r.stdout), (0, ""), extra)
+
+    def test_0007_ac5_claude_bash_unchanged(self):
+        p = {"tool_name": "Bash", "cwd": str(self.d), "tool_input": {"command": "echo hi", "BypassSandbox": True}}
+        r = run(["python3", str(PRETOOL)], p)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
     def test_ac5_claude_default_unchanged(self):
         for extra in ([], ["claude"]):
             p = {"tool_name": "Read", "cwd": str(self.d), "tool_input": {"file_path": str(self.d / "big.txt")}}
@@ -198,6 +215,15 @@ class AgyRegistration(unittest.TestCase):
         for tool in ("read_file", "edit_file", "write_file", "run_command", "invoke_subagent"):
             self.assertTrue(runs(tool, "pretool_guards.py"), tool)
         self.assertTrue(runs("run_command", "block-push-merge.sh"))
+
+    def test_0007_ac5_install_global_hook_registers_pretool_guards(self):
+        # Parse install.sh text; never run it (it writes to ~/.claude and ~/.gemini).
+        text = (W / "install.sh").read_text()
+        i = text.index('json_update "$G/config/hooks.json"')
+        block = text[i:text.index("\necho ", i)]
+        self.assertIn('matcher: "run_command"', block)
+        self.assertIn("pretool_guards.py", block)
+        self.assertRegex(block, r"pretool_guards\.py\s+agy")
 
 
 if __name__ == "__main__":

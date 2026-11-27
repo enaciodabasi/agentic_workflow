@@ -172,5 +172,43 @@ class AgyDelegateRegression(Base):
         self.assertIn(f"workspace: {self.repo}", r.stdout)
 
 
+class AgyDelegateSandboxFailure(Base):
+    """AC6 of task 0007: a sandbox-unavailable report from agy fails write-mode runs."""
+    MSG = "terminal sandbox is not available"
+
+    def setUp(self):
+        super().setUp()
+        self.git("checkout", "-q", "-b", "task/0007-x")
+        self.bindir = self.t / "bin"
+        bw = self.bindir / "bwrap"
+        bw.write_text("#!/usr/bin/env bash\nexit 0\n")
+        bw.chmod(0o755)
+
+    def fake_agy(self, text):
+        a = self.bindir / "agy"
+        a.write_text(f"#!/usr/bin/env bash\necho '{text}'\n")
+        a.chmod(0o755)
+
+    def write(self, *flags):
+        return sh(["bash", str(AGY_DELEGATE), *flags, "write", "-f", str(self.prompt)], self.repo, self.env)
+
+    def test_0007_ac6_sandbox_unavailable_fails_with_cause(self):
+        self.fake_agy(self.MSG)
+        r = self.write()
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sandbox", (r.stderr + r.stdout).lower())
+
+    def test_0007_ac6_no_sandbox_flag_does_not_fail_for_it(self):
+        self.fake_agy(self.MSG)
+        (self.bindir / "bwrap").write_text("#!/usr/bin/env bash\nexit 1\n")
+        r = self.write("--no-sandbox")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_0007_ac6_normal_output_succeeds(self):
+        self.fake_agy("all done")
+        r = self.write()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
