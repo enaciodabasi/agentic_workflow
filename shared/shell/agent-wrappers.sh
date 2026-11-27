@@ -10,4 +10,19 @@ _agent_profile_sync() {
 }
 
 claude() { _agent_profile_sync; command claude "$@"; }
-agy()    { _agent_profile_sync; command agy "$@"; }
+. "$_AGENT_WS/shared/shell/agy-project.sh"
+
+# Headless agy uses its default project's folders, not the cwd. Pin the git root's project
+# unless the caller chose a project or conversation.
+agy() {
+  _agent_profile_sync
+  local a root project pin=()
+  for a in "$@"; do
+    case "$a" in --project|--project=*|--conversation|--conversation=*|-r|--resume|-c|--continue) command agy "$@"; return ;; esac
+  done
+  if root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    project="$(agy_project_for "$root")"
+    if [ -n "$project" ]; then pin=(--project "$project"); else pin=(--new-project); fi
+  fi
+  command agy "$@" "${pin[@]}"
+}

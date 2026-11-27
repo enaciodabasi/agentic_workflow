@@ -97,10 +97,9 @@ fi
 [ -n "$model" ] && flags+=(--model "$model")
 
 # ---------- Project for this folder ----------
-uri="file://$root"
-project="$(jq -r --arg u "$uri" '
-  select([.projectResources.resources[]? | (.folderUri // .gitFolder.folderUri)] | index($u)) | .id
-' "${GEMINI_HOME:-$HOME/.gemini}"/config/projects/*.json 2>/dev/null | head -n 1 || true)"
+# shellcheck source=../../shared/shell/agy-project.sh
+. "$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)/shared/shell/agy-project.sh"
+project="$(agy_project_for "$root")"
 if [ -n "$project" ]; then flags+=(--project "$project"); else flags+=(--new-project); fi
 
 # ---------- Prompt ----------
