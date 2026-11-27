@@ -81,5 +81,124 @@ class PreToolGuards(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
 
+class AgyGuards(unittest.TestCase):
+    """agy payloads: `toolCall.name` + `toolCall.args`, output only on deny/ask, empty stdout to allow.
+
+    Probed arg keys: read_file takes `Path` (+ `StartLine`/`EndLine`); edit_file takes `Path`, `Target`, `Replacement`.
+    write_file is unprobed and assumed to take `Path`.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        (self.d / "big.txt").write_text("\n".join(map(str, range(500))) + "\n")
+        (self.d / "small.txt").write_text("a\nb\n")
+        (self.d / "bad.md").write_text("not a spec\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def call(self, name, args, cwd=None):
+        # Real agy sends the workspace as payload `cwd`; the hook process itself runs elsewhere.
+        payload = {"cwd": str(cwd or self.d), "toolCall": {"name": name, "args": args}}
+        return subprocess.run(["python3", str(PRETOOL), "agy"], input=json.dumps(payload),
+                              capture_output=True, text=True, cwd="/")
+
+    def decision(self, name, args, cwd=None):
+        r = self.call(name, args, cwd)
+        self.assertEqual(r.returncode, 0)
+        return json.loads(r.stdout)["decision"] if r.stdout.strip() else "allow"
+
+    def sub(self, *entries):
+        return {"Subagents": [{"Prompt": p, "Role": "x", "TypeName": t} for t, p in entries]}
+
+    def test_ac1_spec_check(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        for t in ("writer", "tester"):
+            for prompt in ("do it", "Follow tasks/0009-missing.md", f"Follow {self.d / 'bad.md'}"):
+                r = self.call("invoke_subagent", self.sub((t, prompt)))
+                out = json.loads(r.stdout)
+                self.assertEqual(out["decision"], "deny", (t, prompt))
+                self.assertTrue(out["reason"])
+            self.assertEqual(self.decision("invoke_subagent", self.sub((t, good))), "allow")
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"))), "allow")
+
+    def test_ac1_inherit_variants(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        for t in ("writer-inherit", "tester-inherit"):
+            for prompt in ("do it", f"Follow {self.d / 'bad.md'}"):
+                out = json.loads(self.call("invoke_subagent", self.sub((t, prompt))).stdout)
+                self.assertEqual(out["decision"], "deny", (t, prompt))
+                self.assertTrue(out["reason"])
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("writer-inherit", good))), "allow")
+
+    def test_ac1_checks_each_entry(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("writer", good), ("tester", "do it"))), "deny")
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"), ("writer", good))), "allow")
+
+    def test_ac2_read_guard(self):
+        self.assertEqual(self.decision("read_file", {"Path": str(self.d / "big.txt")}), "deny")
+        self.assertEqual(self.decision("read_file", {"Path": str(self.d / "small.txt")}), "allow")
+
+    def test_ac2_ranged_read_allowed(self):
+        r = self.call("read_file", {"Path": str(self.d / "big.txt"), "StartLine": 1, "EndLine": 50})
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_ac2_cat_guard(self):
+        self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt"}), "deny")
+        self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt | head"}), "allow")
+
+    def test_ac2_rule_edit_guard(self):
+        target = {"Path": str(W / "shared" / "AGENTS.user.md")}
+        for tool in ("edit_file", "write_file"):
+            self.assertEqual(self.decision(tool, target), "ask", tool)
+            self.assertEqual(self.decision(tool, target, cwd=W), "allow", tool)
+        out = json.loads(self.call("edit_file", target).stdout)
+        self.assertTrue(out["reason"])
+
+    def test_ac3_push_merge_still_blocked_for_agy(self):
+        # block-push-merge.sh stays the guard; the plugin hooks.json must keep registering it for agy.
+        for c in BLOCK:
+            out = run([str(GUARD), "agy"], {"toolCall": {"name": "run_command", "args": {"CommandLine": c}}}).stdout
+            self.assertEqual(json.loads(out)["decision"], "deny", c)
+
+    def test_ac4_allow_prints_nothing(self):
+        cases = [("read_file", {"Path": str(self.d / "small.txt")}),
+                 ("run_command", {"CommandLine": "echo hi"}),
+                 ("edit_file", {"Path": str(self.d / "small.txt")}),
+                 ("invoke_subagent", self.sub(("reviewer", "x"))),
+                 ("some_unknown_tool", {})]
+        for name, args in cases:
+            r = self.call(name, args)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), name)
+
+    def test_ac4_crash_allows(self):
+        for bad in ("not json", "[]", '{"toolCall": null}', '{"toolCall": {"name": "read_file", "args": 5}}'):
+            r = subprocess.run(["python3", str(PRETOOL), "agy"], input=bad, capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), bad)
+
+    def test_ac5_claude_default_unchanged(self):
+        for extra in ([], ["claude"]):
+            p = {"tool_name": "Read", "cwd": str(self.d), "tool_input": {"file_path": str(self.d / "big.txt")}}
+            out = json.loads(run(["python3", str(PRETOOL), *extra], p).stdout)
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
+
+class AgyRegistration(unittest.TestCase):
+    def test_ac3_hooks_json_registers_guards(self):
+        hooks = json.loads((W / "gemini" / "plugins" / "agentic-pipeline" / "hooks.json").read_text())["PreToolUse"]
+
+        def cmds(tool):
+            return [h["command"] for e in hooks if e["matcher"] == tool for h in e["hooks"]]
+
+        def runs(tool, script):
+            return any(c.split()[-2].endswith(script) and c.split()[-1] == "agy" for c in cmds(tool))
+
+        for tool in ("read_file", "edit_file", "write_file", "run_command", "invoke_subagent"):
+            self.assertTrue(runs(tool, "pretool_guards.py"), tool)
+        self.assertTrue(runs("run_command", "block-push-merge.sh"))
+
+
 if __name__ == "__main__":
     unittest.main()
