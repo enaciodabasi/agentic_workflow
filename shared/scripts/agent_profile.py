@@ -69,8 +69,9 @@ def repo_entry(cfg, main):
 
 
 def orchestrator(cfg, main_root):
-    value = repo_entry(cfg, main_root).get("orchestrator", "claude")
-    return value if value in ("claude", "agy") else "claude"
+    """Return (value to use, value as written). Unknown values fall back to claude."""
+    raw = repo_entry(cfg, main_root).get("orchestrator", "claude")
+    return (raw if raw in ("claude", "agy") else "claude"), raw
 
 
 def select(cfg, top, main):
@@ -265,7 +266,7 @@ def sync_pipeline_plugin(top, enabled, ctx):
         return False
     if not src.is_dir():
         ctx.warn(f"plugin 'agentic-pipeline' not found in {src.parent}")
-        return False
+        return mark is not None  # keep an existing copy git-excluded
     if dst.exists() and mark is None:
         ctx.warn(f"{PLUGIN_REL} already exists and is not ours; left as is")
         return False
@@ -331,8 +332,7 @@ def main():
         print(f"agent-profile: cannot read {CONFIG}: {e}", file=sys.stderr)
         return 1
     chosen, how, unknown = select(cfg, top, main_root)
-    orch = orchestrator(cfg, main_root)
-    raw_orch = repo_entry(cfg, main_root).get("orchestrator", orch)
+    orch, raw_orch = orchestrator(cfg, main_root)
     claude, agy, plugins = plan(cfg, chosen)
 
     if a.command == "show":

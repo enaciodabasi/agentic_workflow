@@ -92,6 +92,7 @@ class AgyOrchestrator(Base):
         self.assertEqual((dst / "plugin.json").read_text(), (self.src / "plugin.json").read_text())
         self.assertTrue((dst / ".agent-profile").is_file())
         self.assertIn(EXCLUDE_LINE, self.exclude())
+        self.assertTrue((self.repo / ".agents" / "skills" / "demo" / ".agent-profile").is_file())  # AC5
 
     def test_ac2_sync_is_idempotent(self):
         self.config("agy")
@@ -108,6 +109,13 @@ class AgyOrchestrator(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("warning", r.stderr)
         self.assertFalse((self.repo / PLUGIN).exists())
+
+    def test_ac2_missing_source_keeps_existing_copy_excluded(self):
+        self.config("agy")
+        self.run_cmd("sync")
+        shutil.rmtree(self.src.parent)
+        self.run_cmd("sync")
+        self.assertIn(EXCLUDE_LINE, self.exclude())
 
 
 class ClaudeOrchestrator(Base):
@@ -147,13 +155,6 @@ class ClaudeOrchestrator(Base):
         self.assertIn("/.claude/skills/demo", ex)
         self.assertIn("/.agents/skills/demo", ex)
         self.assertNotIn(EXCLUDE_LINE, ex)
-
-    def test_ac5_skills_still_synced_for_agy_repo(self):
-        self.config("agy")
-        self.run_cmd("sync")
-        self.assertTrue((self.repo / ".claude" / "skills" / "demo").is_symlink())
-        self.assertTrue((self.repo / ".agents" / "skills" / "demo" / ".agent-profile").is_file())
-        self.assertIn("/.agents/skills/demo", self.exclude())
 
 
 if __name__ == "__main__":
