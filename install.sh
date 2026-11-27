@@ -139,6 +139,7 @@ fi
 # ---------- Antigravity (agy) ----------
 GB="$G/backup-$TS"
 mkdir -p "$G/config"
+python3 "$W/shared/scripts/build_agy_agents.py"
 link "$W/gemini/GEMINI.user.md" "$G/GEMINI.md" "$GB"
 
 # Global agy skills: gemini/skills only. Pack skills (shared/skills) are added per repo by agent-profile.

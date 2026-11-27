@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: todo
+status: writing
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -37,6 +37,10 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0007 -> ok
+- 2026-11-27 decision (user): rules/AGENTS.md conflicts with the workspace rule against nested AGENTS.md. Writer probes whether agy requires that name for plugin rules; keep it only if required (log the exception), else use rules/orchestrator.md
+- 2026-11-27 tests-write tester/sonnet -> 12 tests in tests/test_agy_pipeline_plugin.py, 10 fail as expected (AC1-AC3); AC4 regression green
+- 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
 
 ## Handoff
 
