@@ -22,6 +22,11 @@ claude = ["rust-engineer"]
 agy = ["rust-engineer"]
 plugins = { "rust-analyzer-lsp@claude-plugins-official" = true }
 
+[packs.shell]
+detect = ["*.sh", "*.bash"]
+claude = ["shell-scripting"]
+agy = ["shell-scripting"]
+
 # Explicit only (no detect): add it to a repo with `add = ["docs"]`.
 [packs.docs]
 claude = ["code-documenter"]
