@@ -85,6 +85,7 @@ else
   case "$branch" in
     main|master|"$default_branch") die "write mode refuses branch '$branch'. Create a task branch or worktree first." ;;
   esac
+  [ -z "$(git status --porcelain)" ] || die "write mode needs a clean working tree"
   if bwrap --unshare-user --ro-bind / / true >/dev/null 2>&1; then
     flags+=(--mode auto --sandbox --dangerously-skip-permissions)
   elif [ "$no_sandbox" = 1 ]; then
@@ -133,7 +134,7 @@ if [ "$mode" = write ] && [ "$status" != 4 ] && [ -n "$(git status --porcelain)"
   now="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
   case "$now" in
     ""|main|master|"$default_branch") echo "agy-delegate: not committing: agy left HEAD on '${now:-detached}'." >&2; [ "$status" != 0 ] || status=5 ;;
-    *) if ! { git add -A && git commit -q -m "chore($now): commit agy write-run changes"; }; then
+    *) if ! { git add -A && git commit -q -m "chore(agy): commit agy write-run changes" -m "Branch: $now"; }; then
          echo "agy-delegate: commit failed (hook rejected it?); changes kept in the tree." >&2
          [ "$status" != 0 ] || status=5
        fi ;;
