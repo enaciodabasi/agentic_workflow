@@ -24,7 +24,7 @@ Model values in the task's `writer:` and `reviewer:` fields:
 - The tester is always an agy subagent.
 
 ## Commits
-Subagents must not commit. The orchestrator commits after each step when `.git` is writable. Never set `ready-for-human` with uncommitted changes, unless a commit failed because `.git` is read-only; then note in the Log that the delegate commits after the run, but only if `agy-delegate.sh` was started this session. Otherwise, tell the user the tree is uncommitted.
+Subagents must not commit. The orchestrator commits after each step when `.git` is writable. Never set `ready-for-human` with uncommitted changes, unless a commit failed because `.git` is read-only; then note in the Log that the delegate commits after the run, but only if this session was launched by `agy-delegate.sh`. Otherwise, tell the user the tree is uncommitted.
 
 ## Steps
 After every step, append one line to the task's **Log**: `<date> <step> <agent>/<model> -> <result>`. The log is the handoff: if context is compacted or cleared, the next session resumes from it.
