@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: agy adapter for the pretool guards
-status: todo
+status: writing
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0004
@@ -37,6 +37,10 @@ Make `pretool_guards.py` handle agy hook payloads, and add the plugin `hooks.jso
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0004 -> ok
+- 2026-11-27 tests-write tester/sonnet -> 8 agy tests, 5 fail as expected (AC1, AC2); open: agy file-tool arg key assumed `AbsolutePath`, unconfirmed
+- 2026-11-27 decision (user): probe agy for real file-tool arg keys before implementing
+- 2026-11-27 probe (agy-delegate plan, throwaway PreToolUse hook, hooks.json restored): read_file args `Path` (+ `StartLine`, `EndLine` for a range), edit_file args `Path`, `Target`, `Replacement`; key is `Path`, not `AbsolutePath`. write_file not probed; guard accepts `Path` or `AbsolutePath`. Plan mode did not block edit_file.
 
 ## Handoff
 

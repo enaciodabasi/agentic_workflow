@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse guards (matcher: Read|Bash|Edit|Write|MultiEdit|Agent|Task).
+"""Claude Code and agy PreToolUse guards (Claude matcher: Read|Bash|Edit|Write|MultiEdit|Agent|Task;
+agy: pass `agy` as argv[1], payload `toolCall.name`/`toolCall.args`, output only to deny or ask).
 
 1. Large-read guard: a Read without offset/limit, or a bare `cat`, on a text file longer than
    AGENT_READ_MAX_LINES (default 400) is denied with a hint to search or read a line range.
@@ -27,12 +28,18 @@ PROTECTED = [WORKSPACE / p for p in ("claude", "shared", "gemini", "CLAUDE.md", 
 SPEC_AGENTS = {"writer", "tester"}
 
 
+AGY = len(sys.argv) > 1 and sys.argv[1] == "agy"
+
+
 def decide(decision: str, reason: str) -> None:
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "PreToolUse",
-        "permissionDecision": decision,
-        "permissionDecisionReason": reason,
-    }}))
+    if AGY:
+        print(json.dumps({"decision": decision, "reason": reason}))
+    else:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision,
+            "permissionDecisionReason": reason,
+        }}))
     sys.exit(0)
 
 
@@ -119,24 +126,46 @@ def guard_spec(inp: dict, cwd: str) -> None:
         decide("deny", f"Task spec {path} is incomplete. Fix it before delegating:\n" + "\n".join(f"- {p}" for p in found))
 
 
+def dispatch(tool: str, inp: dict, cwd: str) -> None:
+    if tool == "Read":
+        guard_read(inp, cwd)
+    elif tool == "Bash":
+        guard_cat(inp.get("command", ""), cwd)
+    elif tool in ("Edit", "Write", "MultiEdit"):
+        guard_rule_edit(inp, cwd)
+    elif tool in ("Agent", "Task"):
+        guard_spec(inp, cwd)
+
+
+def dispatch_agy(data: dict, cwd: str) -> None:
+    tool = data["toolCall"]["name"]
+    args = data["toolCall"]["args"]
+    path = args.get("Path") or args.get("AbsolutePath") or ""
+    if tool == "read_file":
+        ranged = args.get("StartLine") is not None or args.get("EndLine") is not None
+        dispatch("Read", {"file_path": path, "offset": 0 if ranged else None}, cwd)
+    elif tool == "run_command":
+        dispatch("Bash", {"command": args.get("CommandLine", "")}, cwd)
+    elif tool in ("edit_file", "write_file"):
+        dispatch("Edit", {"file_path": path}, cwd)
+    elif tool == "invoke_subagent":
+        for sub in args.get("Subagents", []):
+            dispatch("Task", {"subagent_type": sub.get("TypeName"), "prompt": sub.get("Prompt", "")}, cwd)
+
+
 def main() -> None:
     try:
         data = json.load(sys.stdin)
-        tool = data.get("tool_name", "")
-        inp = data.get("tool_input", {}) or {}
         cwd = data.get("cwd") or os.getcwd()
-        if tool == "Read":
-            guard_read(inp, cwd)
-        elif tool == "Bash":
-            guard_cat(inp.get("command", ""), cwd)
-        elif tool in ("Edit", "Write", "MultiEdit"):
-            guard_rule_edit(inp, cwd)
-        elif tool in ("Agent", "Task"):
-            guard_spec(inp, cwd)
+        if AGY:
+            dispatch_agy(data, cwd)
+        else:
+            dispatch(data.get("tool_name", ""), data.get("tool_input", {}) or {}, cwd)
     except SystemExit:
         raise
-    except Exception:  # a broken guard must never break the session
-        pass
+    except Exception as e:  # a broken guard must never break the session
+        if AGY:
+            print(f"pretool_guards: {e!r}", file=sys.stderr)
     sys.exit(0)
 
 
