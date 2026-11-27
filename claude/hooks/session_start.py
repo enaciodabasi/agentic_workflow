@@ -18,6 +18,13 @@ def main() -> None:
         data = json.load(sys.stdin)
         cwd = data.get("cwd") or "."
         source = data.get("source", "startup")
+        agy = "--agy" in sys.argv
+        if agy:
+            # Imported only for agy, so a problem there can never break the Claude hook.
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "shared" / "hooks"))
+            from agy_stop_metrics import orchestrator
+            if orchestrator(cwd) != "agy":
+                return
         root = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
                               capture_output=True, text=True).stdout.strip() or cwd
         active = []
@@ -33,7 +40,10 @@ def main() -> None:
             msg += " Context was just compacted: trust the task file's Log and Handoff over the summary."
         else:
             msg += " If continuing one, read its Log and Handoff sections first."
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": msg}}))
+        if agy:
+            print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": msg}}]}))
+        else:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": msg}}))
     except Exception:
         pass
 
