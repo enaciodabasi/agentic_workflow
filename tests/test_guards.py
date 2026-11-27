@@ -84,7 +84,8 @@ class PreToolGuards(unittest.TestCase):
 class AgyGuards(unittest.TestCase):
     """agy payloads: `toolCall.name` + `toolCall.args`, output only on deny/ask, empty stdout to allow.
 
-    Assumption (spec leaves it open): file tools read_file/edit_file/write_file take `AbsolutePath`.
+    Probed arg keys: read_file takes `Path` (+ `StartLine`/`EndLine`); edit_file takes `Path`, `Target`, `Replacement`.
+    write_file is unprobed and assumed to take `Path`.
     """
 
     def setUp(self):
@@ -127,15 +128,19 @@ class AgyGuards(unittest.TestCase):
         self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"), ("writer", good))), "allow")
 
     def test_ac2_read_guard(self):
-        self.assertEqual(self.decision("read_file", {"AbsolutePath": str(self.d / "big.txt")}), "deny")
-        self.assertEqual(self.decision("read_file", {"AbsolutePath": str(self.d / "small.txt")}), "allow")
+        self.assertEqual(self.decision("read_file", {"Path": str(self.d / "big.txt")}), "deny")
+        self.assertEqual(self.decision("read_file", {"Path": str(self.d / "small.txt")}), "allow")
+
+    def test_ac2_ranged_read_allowed(self):
+        r = self.call("read_file", {"Path": str(self.d / "big.txt"), "StartLine": 1, "EndLine": 50})
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     def test_ac2_cat_guard(self):
         self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt"}), "deny")
         self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt | head"}), "allow")
 
     def test_ac2_rule_edit_guard(self):
-        target = {"AbsolutePath": str(W / "shared" / "AGENTS.user.md")}
+        target = {"Path": str(W / "shared" / "AGENTS.user.md")}
         for tool in ("edit_file", "write_file"):
             self.assertEqual(self.decision(tool, target), "ask", tool)
             self.assertEqual(self.decision(tool, target, cwd=W), "allow", tool)
@@ -149,9 +154,9 @@ class AgyGuards(unittest.TestCase):
             self.assertEqual(json.loads(out)["decision"], "deny", c)
 
     def test_ac4_allow_prints_nothing(self):
-        cases = [("read_file", {"AbsolutePath": str(self.d / "small.txt")}),
+        cases = [("read_file", {"Path": str(self.d / "small.txt")}),
                  ("run_command", {"CommandLine": "echo hi"}),
-                 ("edit_file", {"AbsolutePath": str(self.d / "small.txt")}),
+                 ("edit_file", {"Path": str(self.d / "small.txt")}),
                  ("invoke_subagent", self.sub(("reviewer", "x"))),
                  ("some_unknown_tool", {})]
         for name, args in cases:
