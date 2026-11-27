@@ -138,6 +138,12 @@ jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S%z)" --arg mode "$mode" --arg model "$
 
 tail -n "$lines" "$log"
 echo "---"
-grep -q "terminal sandbox is not available" "$log" && echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
+if grep -q "terminal sandbox is not available" "$log"; then
+  echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
+  if [ "$mode" = write ] && [ "$no_sandbox" != 1 ]; then
+    echo "agy-delegate: sandbox unavailable: agy fell back to unsandboxed default mode, so this write run is not trusted." >&2
+    [ "$status" != 0 ] || status=4
+  fi
+fi
 echo "agy exit: $status | workspace: $root | full log: $log ($(wc -l <"$log") lines)"
 exit "$status"
