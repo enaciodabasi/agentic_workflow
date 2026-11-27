@@ -35,3 +35,8 @@ agy = ["code-documenter"]
 #
 # [repos."~/projects/personal/hfll/*"]
 # packs = ["cpp"]
+#
+# `orchestrator = "agy"` makes agy drive the pipeline here (installs the agentic-pipeline plugin
+# into .agents/plugins/). Default and fallback: "claude".
+# [repos."~/projects/personal/example"]
+# orchestrator = "agy"

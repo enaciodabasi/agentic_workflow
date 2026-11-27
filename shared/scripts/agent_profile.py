@@ -60,12 +60,22 @@ def tracked(top, rel):
     return git(top, "ls-files", "--error-unmatch", rel) is not None
 
 
-def select(cfg, top, main):
-    packs = cfg.get("packs", {})
+def repo_entry(cfg, main):
     entry = {}
     for pat, e in cfg.get("repos", {}).items():
         if fnmatch.fnmatch(str(main), os.path.expanduser(pat)):
             entry = e
+    return entry
+
+
+def orchestrator(cfg, main_root):
+    value = repo_entry(cfg, main_root).get("orchestrator", "claude")
+    return value if value in ("claude", "agy") else "claude"
+
+
+def select(cfg, top, main):
+    packs = cfg.get("packs", {})
+    entry = repo_entry(cfg, main)
     if "packs" in entry:
         chosen, how = set(entry["packs"]), "explicit"
     else:
@@ -234,6 +244,42 @@ def sync_agy(top, want, ctx):
     return [n for n in want if (d / n).is_dir() and ours(d / n) is not None] if not ctx.dry else want
 
 
+PLUGIN_REL = ".agents/plugins/agentic-pipeline"
+
+
+def sync_pipeline_plugin(top, enabled, ctx):
+    """Install (agy orchestrator) or remove (claude) the marked agentic-pipeline plugin copy."""
+    import shutil
+    src, dst = W / "gemini" / "plugins" / "agentic-pipeline", top / PLUGIN_REL
+    mark = ours(dst) if dst.exists() else None
+    if not enabled:
+        if mark is not None:
+            ctx.change(f"remove {PLUGIN_REL}")
+            if not ctx.dry:
+                shutil.rmtree(dst)
+                for p in (dst.parent, dst.parent.parent):
+                    if p.is_dir() and not any(p.iterdir()):
+                        p.rmdir()
+        elif dst.exists():
+            ctx.warn(f"{PLUGIN_REL} already exists and is not ours; left as is")
+        return False
+    if not src.is_dir():
+        ctx.warn(f"plugin 'agentic-pipeline' not found in {src.parent}")
+        return False
+    if dst.exists() and mark is None:
+        ctx.warn(f"{PLUGIN_REL} already exists and is not ours; left as is")
+        return False
+    sig = tree_sig(src)
+    if not (mark and mark.get("sig") == sig):
+        ctx.change(f"{'refresh' if mark else 'copy'} {PLUGIN_REL}")
+        if not ctx.dry:
+            if dst.exists():
+                shutil.rmtree(dst)
+            shutil.copytree(src, dst, symlinks=False)
+            (dst / MARKER).write_text(json.dumps({"source": str(src), "sig": sig}) + "\n")
+    return True
+
+
 def sync_exclude(common, lines, ctx):
     path = common / "info" / "exclude"
     old = path.read_text() if path.exists() else ""
@@ -285,6 +331,8 @@ def main():
         print(f"agent-profile: cannot read {CONFIG}: {e}", file=sys.stderr)
         return 1
     chosen, how, unknown = select(cfg, top, main_root)
+    orch = orchestrator(cfg, main_root)
+    raw_orch = repo_entry(cfg, main_root).get("orchestrator", orch)
     claude, agy, plugins = plan(cfg, chosen)
 
     if a.command == "show":
@@ -293,6 +341,9 @@ def main():
         print(f"claude:  {', '.join(claude) or 'none'}  (~{description_tokens(claude)} tokens of descriptions)")
         print(f"agy:     {', '.join(agy) or 'none'}  (~{description_tokens(agy)} tokens)")
         print(f"plugins: {fmt_plugins(plugins) or 'no overrides'}")
+        print(f"orchestrator: {orch}")
+        if raw_orch != orch:
+            print(f"warn:    unknown orchestrator '{raw_orch}' in profiles.toml; using claude")
         for u in unknown:
             print(f"warn:    unknown pack '{u}' in profiles.toml")
         return 0
@@ -300,6 +351,8 @@ def main():
     ctx = Ctx(a.dry_run, a.quiet)
     for u in unknown:
         ctx.warn(f"unknown pack '{u}'")
+    if raw_orch != orch:
+        ctx.warn(f"unknown orchestrator '{raw_orch}'; using claude")
     sync_claude_skills(top, claude, ctx)
     wrote_plugins = sync_plugins(top, plugins, ctx)
     agy_copies = sync_agy(top, agy, ctx)
@@ -307,6 +360,8 @@ def main():
     if wrote_plugins:
         exclude.append("/.claude/settings.local.json")
     exclude += [f"/.agents/skills/{n}" for n in agy_copies]
+    if sync_pipeline_plugin(top, orch == "agy", ctx):
+        exclude.append("/" + PLUGIN_REL)
     sync_exclude(common, exclude, ctx)
 
     prefix = "agent-profile: " + ("would " if a.dry_run else "")
