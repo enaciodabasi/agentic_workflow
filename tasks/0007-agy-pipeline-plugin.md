@@ -68,6 +68,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 note: AC6 detects a sandbox fallback after the run, so it does not prevent unsandboxed writes. Prevention rests on the bwrap pre-probe and the /etc/apparmor.d/agy profile
 - 2026-11-27 writer writer/sonnet -> 680b5c9 (hardening: fail closed on bypass parse errors and case variants; fallback logged as exit 4)
 - 2026-11-27 tests-run tester/sonnet -> 123/123 pass; the orchestrator confirmed the 3 new tests fail on 1db824b
+- 2026-11-27 e2e run1 (sandboxed rerun, worktree delegate script, scratch hooks.json repointed to worktree guard) -> PASS: tester, writer, reviewer-pro; ready-for-human, 2/2; 344s; delegate exit 0, no BypassSandbox denial; agy warned "--mode auto is not available for this account; continuing in the default mode"; agent could not commit (.git read-only in sandbox), changes left uncommitted; no tokens printed; real workspace/worktree status unchanged
+- 2026-11-27 e2e run2 (reviewer: sonnet, sandboxed rerun) -> PASS: tester, writer, review via claude-delegate.sh (1 round APPROVE; sonnet out tokens 1220 in sessions.jsonl); ready-for-human, 2/2; 240s; exit 0, no BypassSandbox denial; same auto-mode warning and uncommitted changes (.git read-only); real workspace/worktree status unchanged
 
 ## Handoff
 
