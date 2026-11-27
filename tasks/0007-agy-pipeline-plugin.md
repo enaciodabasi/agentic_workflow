@@ -1,0 +1,42 @@
+---
+id: 0007
+title: agy pipeline plugin: skills, rules, wiring
+status: todo
+writer: claude-sonnet
+reviewer: opus
+worktree: ../wt/agentic_workflow-0007
+branch: task/0007-agy-pipeline-plugin
+base: feat/agy-orchestrator
+design: specs/agy-orchestrator/design.md
+requirements: R6, R7, R18
+budget: files<=16, lines<=+420
+deps: none
+---
+
+## Goal
+Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-task`, `run-task`, and `handoff`, the orchestrator rules, and install wiring, then run it end to end.
+
+## Scope
+- In: gemini/plugins/agentic-pipeline/ (plugin.json, rules/AGENTS.md, skills/); shared/pipeline/ (new: role-neutral bodies of design, new-task, handoff); claude/skills/{design,new-task,handoff}/SKILL.md (point to shared bodies); gemini/GEMINI.user.md (role line only); install.sh (run build_agy_agents.py)
+- Out: claude/skills/run-task/SKILL.md, claude/agents/, hooks (0004, 0005)
+- Reuse: claude/skills/run-task/SKILL.md (step structure to mirror), gemini/skills/subcontractor-protocol/SKILL.md (agy skill format), json_update in install.sh:36
+
+## Context
+- Design: specs/agy-orchestrator/design.md (Architecture: Skills, agy run-task).
+- agy run-task: tester, writer, reviewer via `invoke_subagent` with `TypeName`, `Workspace: "inherit"`, prompt naming the absolute task path and worktree. Claude values in `writer:`/`reviewer:` route through `claude/scripts/claude-delegate.sh` in the worktree.
+- Escalation: `agy-flash` to `agy-pro` to the `-inherit` variants from 0001; reviewer ESCALATE one tier up (`agy-pro` to inherit, `sonnet` to `opus`).
+- agy new-task defaults: `writer: agy-flash`, `reviewer: agy-pro`; Claude values only when the user asks.
+- Skill bodies must not reference `~/.claude/` paths; use absolute workspace paths (shared/templates).
+- End to end: scratch repo with `orchestrator = "agy"`, a trivial task, run twice (all-Gemini, and `reviewer: sonnet`). Log results and token numbers here.
+
+## Acceptance criteria
+- [ ] AC1 (R6): THE SYSTEM SHALL provide plugin skills `design`, `new-task`, `run-task`, and `handoff` for agy that produce and consume the same `specs/` and `tasks/` files as the Claude skills.
+- [ ] AC2 (R7): WHILE agy orchestrates `/run-task` THE SYSTEM SHALL run the tester, writer, and reviewer as agy subagents through `invoke_subagent` with the worktree named in the task, and SHALL run a writer or reviewer through Claude (`claude-delegate.sh`) only when the task's `writer:` or `reviewer:` field names a Claude model.
+- [ ] AC3 (R18): WHEN the agy `new-task` skill creates a task THE SYSTEM SHALL default `writer:` to `agy-flash` and `reviewer:` to `agy-pro`, and SHALL use Claude values only when the user asks for Claude.
+- [ ] AC4: THE SYSTEM SHALL CONTINUE TO let the Claude `/design`, `/new-task`, and `/handoff` skills produce the same files as before.
+- Check command: `python3 -m unittest discover -s tests`
+
+## Log
+
+## Handoff
+

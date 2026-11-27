@@ -1,0 +1,42 @@
+---
+id: 0004
+title: agy adapter for the pretool guards
+status: todo
+writer: claude-sonnet
+reviewer: opus
+worktree: ../wt/agentic_workflow-0004
+branch: task/0004-agy-guards
+base: feat/agy-orchestrator
+design: specs/agy-orchestrator/design.md
+requirements: R9, R10, R16
+budget: files<=3, lines<=+170
+deps: none
+---
+
+## Goal
+Make `pretool_guards.py` handle agy hook payloads, and add the plugin `hooks.json` that registers it.
+
+## Scope
+- In: claude/hooks/pretool_guards.py; gemini/plugins/agentic-pipeline/hooks.json (new); tests/test_guards.py
+- Out: shared/hooks/block-push-merge.sh, Claude hook registration in install.sh
+- Reuse: format argument in shared/hooks/block-push-merge.sh:6 (claude vs agy input and output), guards at claude/hooks/pretool_guards.py:65, :74, :93, :106
+
+## Context
+- Design: specs/agy-orchestrator/design.md (Architecture: Guards, Error handling).
+- agy input: `toolCall.name`, `toolCall.args` (for `run_command`: `CommandLine`; for `invoke_subagent`: `Subagents` list of `Prompt`, `Role`, `TypeName`). File tool names come from 0001's Log.
+- agy output: print `{"decision": "deny"|"ask", "reason": ...}` only to deny or ask. To allow, print nothing and exit 0: a `{}` on stdout denies the call (verified).
+- A crash in the agy path must allow (print nothing), and log to stderr.
+- `hooks.json` uses absolute paths into this workspace; follow the entry shape in ~/.gemini/config/hooks.json.
+
+## Acceptance criteria
+- [ ] AC1 (R9): IF agy calls `invoke_subagent` with `TypeName` `writer` or `tester` and that entry's `Prompt` names no task file passing `check_task.py` THEN THE SYSTEM SHALL deny the call with a reason.
+- [ ] AC2 (R10): IF an agy agent reads a text file over 400 lines in full, or edits a global rule file, THEN THE SYSTEM SHALL apply the same decision `pretool_guards.py` applies for Claude.
+- [ ] AC3 (R16): THE SYSTEM SHALL CONTINUE TO block push, merge, and hook bypass for agy and every agy subagent through `shared/hooks/block-push-merge.sh`.
+- [ ] AC4: WHEN an agy tool call passes every guard THE SYSTEM SHALL print nothing and exit 0.
+- [ ] AC5: THE SYSTEM SHALL CONTINUE TO give Claude payloads the same decisions as before.
+- Check command: `python3 -m unittest discover -s tests`
+
+## Log
+
+## Handoff
+
