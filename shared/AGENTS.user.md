@@ -50,6 +50,7 @@ Any agent must be able to pick up work from the repo alone.
 - Pipeline runs: one branch and worktree per task. Commit locally on the task branch, never on `main`.
 - Normal sessions: commit only when the user asks, on the current branch or the one the user names, `main` included.
 - Always use the Conventional Commits format.
+- Write commit messages as a human developer would: say what changed and why. Never mention pipeline state, task status, agents, or review ("waiting for human", "ready-for-human", "simplify 0004", "tests pass").
 - Never run `git push`, `git merge`, or `gh pr merge`. Only the human pushes and merges. A PreToolUse hook (`shared/hooks/block-push-merge.sh`) blocks these for Claude and `agy`. It is a backstop, not the only guard.
 - Never commit secrets, `.env` files, credentials, or local settings.
 - Confirm before destructive or outward-facing actions: force-push, deleting branches or files, publishing, sending to external services.
