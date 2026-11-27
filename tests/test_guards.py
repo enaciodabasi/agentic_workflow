@@ -81,5 +81,94 @@ class PreToolGuards(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
 
+class AgyGuards(unittest.TestCase):
+    """agy payloads: `toolCall.name` + `toolCall.args`, output only on deny/ask, empty stdout to allow.
+
+    Assumption (spec leaves it open): file tools read_file/edit_file/write_file take `AbsolutePath`.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        (self.d / "big.txt").write_text("\n".join(map(str, range(500))) + "\n")
+        (self.d / "small.txt").write_text("a\nb\n")
+        (self.d / "bad.md").write_text("not a spec\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def call(self, name, args, cwd=None):
+        r = subprocess.run(["python3", str(PRETOOL), "agy"], input=json.dumps({"toolCall": {"name": name, "args": args}}),
+                           capture_output=True, text=True, cwd=str(cwd or self.d))
+        return r
+
+    def decision(self, name, args, cwd=None):
+        r = self.call(name, args, cwd)
+        self.assertEqual(r.returncode, 0)
+        return json.loads(r.stdout)["decision"] if r.stdout.strip() else "allow"
+
+    def sub(self, *entries):
+        return {"Subagents": [{"Prompt": p, "Role": "x", "TypeName": t} for t, p in entries]}
+
+    def test_ac1_spec_check(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        for t in ("writer", "tester"):
+            for prompt in ("do it", "Follow tasks/0009-missing.md", f"Follow {self.d / 'bad.md'}"):
+                r = self.call("invoke_subagent", self.sub((t, prompt)))
+                out = json.loads(r.stdout)
+                self.assertEqual(out["decision"], "deny", (t, prompt))
+                self.assertTrue(out["reason"])
+            self.assertEqual(self.decision("invoke_subagent", self.sub((t, good))), "allow")
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"))), "allow")
+
+    def test_ac1_checks_each_entry(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("writer", good), ("tester", "do it"))), "deny")
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"), ("writer", good))), "allow")
+
+    def test_ac2_read_guard(self):
+        self.assertEqual(self.decision("read_file", {"AbsolutePath": str(self.d / "big.txt")}), "deny")
+        self.assertEqual(self.decision("read_file", {"AbsolutePath": str(self.d / "small.txt")}), "allow")
+
+    def test_ac2_cat_guard(self):
+        self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt"}), "deny")
+        self.assertEqual(self.decision("run_command", {"CommandLine": "cat big.txt | head"}), "allow")
+
+    def test_ac2_rule_edit_guard(self):
+        target = {"AbsolutePath": str(W / "shared" / "AGENTS.user.md")}
+        for tool in ("edit_file", "write_file"):
+            self.assertEqual(self.decision(tool, target), "ask", tool)
+            self.assertEqual(self.decision(tool, target, cwd=W), "allow", tool)
+        out = json.loads(self.call("edit_file", target).stdout)
+        self.assertTrue(out["reason"])
+
+    def test_ac3_push_merge_still_blocked_for_agy(self):
+        # block-push-merge.sh stays the guard; the plugin hooks.json must keep registering it for agy.
+        for c in BLOCK:
+            out = run([str(GUARD), "agy"], {"toolCall": {"name": "run_command", "args": {"CommandLine": c}}}).stdout
+            self.assertEqual(json.loads(out)["decision"], "deny", c)
+
+    def test_ac4_allow_prints_nothing(self):
+        cases = [("read_file", {"AbsolutePath": str(self.d / "small.txt")}),
+                 ("run_command", {"CommandLine": "echo hi"}),
+                 ("edit_file", {"AbsolutePath": str(self.d / "small.txt")}),
+                 ("invoke_subagent", self.sub(("reviewer", "x"))),
+                 ("some_unknown_tool", {})]
+        for name, args in cases:
+            r = self.call(name, args)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), name)
+
+    def test_ac4_crash_allows(self):
+        for bad in ("not json", "[]", '{"toolCall": null}', '{"toolCall": {"name": "read_file", "args": 5}}'):
+            r = subprocess.run(["python3", str(PRETOOL), "agy"], input=bad, capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), bad)
+
+    def test_ac5_claude_default_unchanged(self):
+        for extra in ([], ["claude"]):
+            p = {"tool_name": "Read", "cwd": str(self.d), "tool_input": {"file_path": str(self.d / "big.txt")}}
+            out = json.loads(run(["python3", str(PRETOOL), *extra], p).stdout)
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
+
 if __name__ == "__main__":
     unittest.main()
