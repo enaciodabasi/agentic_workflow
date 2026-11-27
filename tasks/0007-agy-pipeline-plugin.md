@@ -9,7 +9,7 @@ branch: task/0007-agy-pipeline-plugin
 base: feat/agy-orchestrator
 design: specs/agy-orchestrator/design.md
 requirements: R6, R7, R18
-budget: files<=16, lines<=+420
+budget: files<=22, lines<=+520
 deps: none
 ---
 
@@ -17,14 +17,14 @@ deps: none
 Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-task`, `run-task`, and `handoff`, the orchestrator rules, and install wiring, then run it end to end.
 
 ## Scope
-- In: gemini/plugins/agentic-pipeline/ (plugin.json, rules/AGENTS.md, skills/); shared/pipeline/ (new: role-neutral bodies of design, new-task, handoff); claude/skills/{design,new-task,handoff}/SKILL.md (point to shared bodies); gemini/GEMINI.user.md (role line only); install.sh (run build_agy_agents.py)
+- In: gemini/plugins/agentic-pipeline/ (plugin.json, rules/orchestrator.md, skills/, agents/ regenerated); shared/scripts/build_agy_agents.py (add `-pro` variants of writer and reviewer, `model: pro`); shared/pipeline/ (new: role-neutral bodies of design, new-task, handoff); claude/skills/{design,new-task,handoff}/SKILL.md (point to shared bodies); gemini/GEMINI.user.md (role line only); install.sh (run build_agy_agents.py)
 - Out: claude/skills/run-task/SKILL.md, claude/agents/, hooks (0004, 0005)
 - Reuse: claude/skills/run-task/SKILL.md (step structure to mirror), gemini/skills/subcontractor-protocol/SKILL.md (agy skill format), json_update in install.sh:36
 
 ## Context
 - Design: specs/agy-orchestrator/design.md (Architecture: Skills, agy run-task).
 - agy run-task: tester, writer, reviewer via `invoke_subagent` with `TypeName`, `Workspace: "inherit"`, prompt naming the absolute task path and worktree. Claude values in `writer:`/`reviewer:` route through `claude/scripts/claude-delegate.sh` in the worktree.
-- Escalation: `agy-flash` to `agy-pro` to the `-inherit` variants from 0001; reviewer ESCALATE one tier up (`agy-pro` to inherit, `sonnet` to `opus`).
+- Escalation: `agy-flash` (flash agents) to `agy-pro` (`writer-pro`, `reviewer-pro`, `model: pro`) to the `-inherit` variants from 0001; reviewer ESCALATE one tier up (`agy-pro` to inherit, `sonnet` to `opus`).
 - agy new-task defaults: `writer: agy-flash`, `reviewer: agy-pro`; Claude values only when the user asks.
 - Skill bodies must not reference `~/.claude/` paths; use absolute workspace paths (shared/templates).
 - End to end: scratch repo with `orchestrator = "agy"`, a trivial task, run twice (all-Gemini, and `reviewer: sonnet`). Log results and token numbers here.
@@ -40,6 +40,9 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 setup worktree ../wt/agentic_workflow-0007 -> ok
 - 2026-11-27 decision (user): rules/AGENTS.md conflicts with the workspace rule against nested AGENTS.md. Writer probes whether agy requires that name for plugin rules; keep it only if required (log the exception), else use rules/orchestrator.md
 - 2026-11-27 tests-write tester/sonnet -> 12 tests in tests/test_agy_pipeline_plugin.py, 10 fail as expected (AC1-AC3); AC4 regression green
+- 2026-11-27 writer writer/sonnet -> 6407f06, suite 108/108 OK; rules file is rules/orchestrator.md (agy loads rules/*.md); open: no `pro` agent variant exists, so run-task maps agy-pro to the -inherit agents
+- 2026-11-27 decision (user): widen scope. build_agy_agents.py generates `writer-pro` and `reviewer-pro` (`model: pro`); ladder is flash, pro, inherit as in the design. Budget raised to files<=22, lines<=+520
+- 2026-11-27 tests-write tester/sonnet -> +3 pro-variant and ladder tests, 3 fail as expected
 - 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
 
 ## Handoff
