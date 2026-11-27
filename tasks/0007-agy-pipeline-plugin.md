@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: review
+status: tests
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -77,6 +77,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 decision (user): agy-delegate.sh commits leftover changes after write runs (AC7). run-task tells subagents not to commit and blocks ready-for-human on a dirty tree, except a read-only .git, logged (AC8). The auto-mode message only warns (AC9). Budget lines<=+720
 - 2026-11-27 tests-write tester/sonnet -> +5 AC7-AC9 tests, 3 fail as expected
 - 2026-11-27 writer writer/sonnet -> 39c9706, suite 128 OK; budget (manual) 24 files, +659 -52 within lines<=+720
+- 2026-11-27 review reviewer/opus (security, AC7-AC9) -> CHANGES_REQUESTED (round 1 for AC7-AC9): write mode does not refuse a dirty tree before the run, so `git add -A` sweeps unrelated files in. Minors: branch name as the commit scope; run-task wording assumes the delegate started the session
+- 2026-11-27 decision: refuse write mode on a dirty tree before agy runs (same as claude-delegate.sh); commit subject `chore(agy): ...` with the branch in the body; reword run-task
 
 ## Handoff
 
