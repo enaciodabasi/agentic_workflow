@@ -4,7 +4,6 @@
 Reads `{cwd, conversationId, transcriptPath}` on stdin. Writes only in repos whose orchestrator is agy.
 Also holds `orchestrator()`, shared with claude/hooks/session_start.py.
 """
-import fnmatch
 import json
 import os
 import re
@@ -15,7 +14,9 @@ import tomllib
 from collections import defaultdict
 from pathlib import Path
 
-PROFILES = Path(os.environ.get("AGENT_PROFILES", Path(__file__).resolve().parent.parent.parent / "profiles.toml"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import agent_profile  # noqa: E402  (repo and orchestrator lookup, shared with agent-profile sync)
+
 FIELDS = {"input_tokens": "input_tokens", "output_tokens": "output_tokens",
           "cache_read_input_tokens": "cache_read_tokens"}
 
@@ -25,18 +26,12 @@ def git(cwd, *args):
 
 
 def orchestrator(cwd):
-    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if not common:
+    r = agent_profile.repo(cwd)
+    if not r:
         return "claude"
-    common = Path(common)
-    main = common.parent if common.name == ".git" else Path(git(cwd, "rev-parse", "--show-toplevel"))
-    found = "claude"
-    with open(PROFILES, "rb") as fh:
-        repos = tomllib.load(fh).get("repos", {})
-    for pat, e in repos.items():
-        if fnmatch.fnmatch(str(main), os.path.expanduser(pat)):
-            found = e.get("orchestrator", found)
-    return found
+    with open(agent_profile.CONFIG, "rb") as fh:
+        cfg = tomllib.load(fh)
+    return agent_profile.orchestrator(cfg, r[1])[0]
 
 
 def usage(transcript):
