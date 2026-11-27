@@ -90,6 +90,17 @@ class AgyRunTask(unittest.TestCase):
         self.assertRegex(self.t, r"(?is)(only|when|if)[^.\n]*(claude|sonnet|opus|haiku)[^.\n]*(writer|reviewer)"
                          r"|(writer|reviewer)[^.\n]*(claude|sonnet|opus|haiku)")
 
+    def test_0007_ladder_flash_pro_inherit(self):
+        t = self.t
+        self.assertRegex(t, r"agy-pro[^\n]*`?writer-pro`?[^\n]*|agy-pro[^\n]*`?reviewer-pro`?")
+        self.assertIn("writer-pro", t)
+        self.assertIn("reviewer-pro", t)
+        # agy-pro must no longer map to the inherit agents; inherit comes after pro.
+        pro_line = next(l for l in t.splitlines() if l.lstrip("- ").startswith("`agy-pro`"))
+        self.assertIn("-pro", pro_line)
+        self.assertNotIn("inherit", pro_line)
+        self.assertRegex(t, r"(?is)agy-pro[^.\n]*(then|to)[^.\n]*inherit")
+
     def test_ac2_escalation_ladder(self):
         for s in ("agy-flash", "agy-pro", "inherit", "ESCALATE", "opus"):
             self.assertIn(s, self.t)
