@@ -54,8 +54,8 @@ TASK = """\
 id: 0001
 title: Add token bucket
 status: todo
-writer: claude-sonnet
-reviewer: sonnet
+writer: {writer}
+reviewer: {reviewer}
 worktree: ../wt/x-0001
 branch: task/0001-bucket
 base: main
@@ -98,9 +98,11 @@ class Repo:
         self.design.write_text(DESIGN.format(status=status, extra_req=extra_req, t1_refs=t1_refs))
 
     def task(self, criteria=GOOD_AC, design="specs/rate-limit/design.md", reqs="R1, R2",
-             budget="files<=2, lines<=+120", deps="none", reuse="src/cache.rs:20 (Bucket pattern)"):
+             budget="files<=2, lines<=+120", deps="none", reuse="src/cache.rs:20 (Bucket pattern)",
+             writer="claude-sonnet", reviewer="sonnet"):
         p = self.root / "tasks" / "0001-bucket.md"
-        p.write_text(TASK.format(criteria=criteria, design=design, reqs=reqs, budget=budget, deps=deps, reuse=reuse))
+        p.write_text(TASK.format(criteria=criteria, design=design, reqs=reqs, budget=budget, deps=deps, reuse=reuse,
+                                    writer=writer, reviewer=reviewer))
         return p
 
     def close(self):
@@ -254,6 +256,36 @@ class BudgetTests(unittest.TestCase):
         r = Repo()
         self.assertEqual(check_task.problems(r.task(reuse="none")), [])
         r.close()
+
+
+class ModelValueTests(unittest.TestCase):
+    def test_ac1_valid_writers(self):
+        for w in ["agy-flash", "agy-pro", "claude-haiku", "claude-sonnet", "agy:gemini-2.5-pro"]:
+            with self.subTest(writer=w):
+                r = Repo()
+                self.assertEqual(check_task.problems(r.task(writer=w)), [])
+                r.close()
+
+    def test_ac1_valid_reviewers(self):
+        for v in ["sonnet", "opus", "agy-flash", "agy-pro"]:
+            with self.subTest(reviewer=v):
+                r = Repo()
+                self.assertEqual(check_task.problems(r.task(reviewer=v)), [])
+                r.close()
+
+    def test_ac1_invalid_writer(self):
+        for w in ["gpt-4", "sonnet", "agy:", "agy-ultra", "claude-opus"]:
+            with self.subTest(writer=w):
+                r = Repo()
+                self.assertIn("writer", joined(check_task.problems(r.task(writer=w))))
+                r.close()
+
+    def test_ac1_invalid_reviewer(self):
+        for v in ["gpt-4", "claude-sonnet", "haiku", "agy-ultra", "agy:gemini-2.5-pro"]:
+            with self.subTest(reviewer=v):
+                r = Repo()
+                self.assertIn("reviewer", joined(check_task.problems(r.task(reviewer=v))))
+                r.close()
 
 
 if __name__ == "__main__":

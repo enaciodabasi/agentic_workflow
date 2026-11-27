@@ -31,6 +31,8 @@ DESIGN_STATUSES = {"draft", "approved", "superseded"}
 SHALL = re.compile(r"\bSHALL\b", re.I)
 BUDGET = re.compile(r"^files\s*<=\s*(\d+)\s*,\s*lines\s*<=\s*\+?(\d+)$")
 DEPS = re.compile(r"^(none|[\w@./-]+(\s*,\s*[\w@./-]+)*)$")
+WRITER = re.compile(r"^(agy-flash|agy-pro|claude-haiku|claude-sonnet|agy:[\w.@/-]+)$")
+REVIEWER = re.compile(r"^(sonnet|opus|agy-flash|agy-pro)$")
 
 
 def parse_budget(value: str):
@@ -166,6 +168,10 @@ def task_problems(path: Path) -> list[str]:
         out.append(f"budget '{fields['budget']}' must look like 'files<=3, lines<=+150'")
     if fields.get("deps") and not DEPS.match(fields["deps"]):
         out.append(f"deps '{fields['deps']}' must be 'none' or comma-separated package names")
+    if fields.get("writer") and not WRITER.match(fields["writer"]):
+        out.append(f"writer '{fields['writer']}' must be claude-haiku, claude-sonnet, agy-flash, agy-pro, or agy:<model>")
+    if fields.get("reviewer") and not REVIEWER.match(fields["reviewer"]):
+        out.append(f"reviewer '{fields['reviewer']}' must be sonnet, opus, agy-flash, or agy-pro")
     acc = sections.get("Acceptance criteria", "")
     if acc and not re.search(r"Check command:\s*`[^`<]+`", acc):
         out.append("Acceptance criteria needs 'Check command: `<command>`' with a real command")

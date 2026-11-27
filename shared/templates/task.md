@@ -2,8 +2,8 @@
 id: NNNN
 title: <short imperative title>
 status: todo        # todo | tests | writing | review | ready-for-human | blocked
-writer: claude-sonnet   # claude-haiku | claude-sonnet | agy:<model>
-reviewer: sonnet        # sonnet | opus
+writer: claude-sonnet   # claude-haiku | claude-sonnet | agy-flash | agy-pro | agy:<model>
+reviewer: sonnet        # sonnet | opus | agy-flash | agy-pro
 worktree: ../wt/NNNN
 branch: task/NNNN-<slug>
 base: main
