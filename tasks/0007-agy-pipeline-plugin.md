@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: review
+status: ready-for-human
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -55,6 +55,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 decision (user): --no-sandbox dropped. User added an AppArmor profile /etc/apparmor.d/bwrap (userns for /usr/bin/bwrap only); `bwrap --unshare-user` now works, so e2e runs use the sandbox
 - 2026-11-27 e2e run1 (all Gemini, sandboxed delegate; used worktree copy of agy-delegate.sh so sync installs the worktree plugin) -> PASS: tester, writer, reviewer-pro ran; task reached ready-for-human, 2/2 tests; 293s; no token numbers printed by agy; real workspace and worktree git status unchanged
 - 2026-11-27 e2e run2 (reviewer: sonnet) -> PASS: tester, writer, review via claude-delegate.sh plan (2 rounds: CHANGES_REQUESTED on tracked __pycache__, then APPROVE after writer fix); ready-for-human, 3/3 tests; 328s; claude-delegate tokens in agent-metrics sessions.jsonl (sonnet round1 out 2289, round2 out 1786); agy printed none; real workspace and worktree status unchanged
+
+- 2026-11-27 done -> ready-for-human; final budget (manual): 20 files changed, 441 insertions(+), 47 deletions(-); open: agy's own sandbox unavailable, so --mode auto fell back to default mode
 
 ## Handoff
 
