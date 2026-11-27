@@ -46,6 +46,7 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 writer writer/sonnet -> bbd6c20 (pro variants), suite OK
 - 2026-11-27 budget (manual, diff_budget.py fails on the worktree path) -> 20 files, +430 -47 (net +383), within files<=22, lines<=+520
 - 2026-11-27 simplify writer/sonnet -> no changes
+- 2026-11-27 review reviewer/opus -> APPROVE (minor: run-task prompt file location, "LSP" dropped from Locate, plugin skill frontmatter minimal)
 - 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
 
 ## Handoff

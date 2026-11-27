@@ -20,7 +20,7 @@ Run each role with `invoke_subagent`, args `Subagents: [{Prompt, Role, TypeName,
 Model values in the task's `writer:` and `reviewer:` fields:
 - `agy-flash`: TypeName `writer` or `reviewer`.
 - `agy-pro`: TypeName `writer-pro` or `reviewer-pro`.
-- A Claude value (`claude-haiku`, `claude-sonnet`, `sonnet`, `opus`): use Claude only for that role, and only when the field names a Claude model. Write the prompt to a file, then run `cd <worktree> && /home/naci/projects/personal/agentic_workflow/claude/scripts/claude-delegate.sh -m <haiku|sonnet|opus> write -f <prompt-file>` for a writer, or `plan` for a reviewer. The prompt says "Follow <absolute task path>" and names the worktree.
+- A Claude value (`claude-haiku`, `claude-sonnet`, `sonnet`, `opus`): use Claude only for that role, and only when the field names a Claude model. Pass the prompt on stdin, not as a file in the worktree (write mode refuses a dirty tree): `cd <worktree> && /home/naci/projects/personal/agentic_workflow/claude/scripts/claude-delegate.sh -m <haiku|sonnet|opus> write -f -` for a writer, or `plan` for a reviewer. The prompt says "Follow <absolute task path>" and names the worktree.
 - The tester is always an agy subagent.
 
 ## Steps

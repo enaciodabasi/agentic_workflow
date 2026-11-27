@@ -4,7 +4,7 @@ A wrong design caught here costs one review. Caught after implementation, it cos
 Skip it for small, local changes: use `/new-task` directly.
 
 1. **Clarify.** If the goal, the users, or the constraints are unclear, ask the user up to 5 concise questions in one message. Do not guess.
-2. **Locate.** Find the affected code without reading whole files: `rg -n` or symbol tools, returning `path:line`.
+2. **Locate.** Find the affected code without reading whole files: `rg -n`, LSP, returning `path:line`.
 3. **Write** `specs/<slug>/design.md` in the repo root from `/home/naci/projects/personal/agentic_workflow/shared/templates/design.md`. Keep `status: draft`.
    - **Requirements** in EARS form, one per line, with stable ids `R1`, `R2`, and so on. Add `THE SYSTEM SHALL CONTINUE TO ...` lines for behavior that must not break.
    - **Architecture, Interfaces, Data model, Error handling**: concrete names and `path:line` pointers. No pasted code beyond signatures.

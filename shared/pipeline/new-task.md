@@ -4,7 +4,7 @@ A precise spec is what lets a cheap writer succeed on the first try. Spend effor
 
 1. Find the repo root (`git rev-parse --show-toplevel`). Create `tasks/` there if it is missing.
 2. Pick the id: the highest existing `tasks/NNNN-*.md` number plus 1, zero-padded to 4 digits. Pick a short kebab-case slug.
-3. Locate the relevant code without reading whole files: `rg -n` or symbol tools, returning `path:line`.
+3. Locate the relevant code without reading whole files: `rg -n`, LSP, returning `path:line`.
 4. Copy `/home/naci/projects/personal/agentic_workflow/shared/templates/task.md` to `tasks/<id>-<slug>.md` and fill every field:
    - `branch: task/<id>-<slug>`, `worktree: ../wt/<repo-name>-<id>`, `base:` the current default branch.
    - `writer:` and `reviewer:`: see the model rules in the skill that pointed you here.
