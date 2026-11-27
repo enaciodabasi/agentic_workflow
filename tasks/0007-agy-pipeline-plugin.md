@@ -64,6 +64,8 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 tests-write tester/sonnet -> +7 AC5/AC6 tests, 3 fail as expected
 - 2026-11-27 writer writer/sonnet -> 1db824b (+11 -3 in 3 files), suite 118 OK
 - 2026-11-27 budget (manual) -> 24 files, +524 -51, within files<=25, lines<=+620; simplify skipped (change under 30 lines)
+- 2026-11-27 review reviewer/opus (security) -> APPROVE; minors: guard crash or a lowercase key allows a bypass (hardening), metrics line logged before the sandbox check, the check depends on one exact agy message
+- 2026-11-27 note: AC6 detects a sandbox fallback after the run, so it does not prevent unsandboxed writes. Prevention rests on the bwrap pre-probe and the /etc/apparmor.d/agy profile
 
 ## Handoff
 

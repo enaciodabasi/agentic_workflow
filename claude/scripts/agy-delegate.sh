@@ -123,6 +123,12 @@ set -e
 # agy exits 0 even when a permission denial left it with no output.
 if [ "$status" = 0 ] && grep -q "^jetski: no output produced" "$log"; then status=3; fi
 
+# Depends on agy's exact message "terminal sandbox is not available" (agy fell back to unsandboxed default mode).
+if [ "$mode" = write ] && [ "$no_sandbox" != 1 ] && grep -q "terminal sandbox is not available" "$log"; then
+  echo "agy-delegate: sandbox unavailable: agy fell back to unsandboxed default mode, so this write run is not trusted." >&2
+  [ "$status" != 0 ] || status=4
+fi
+
 # Metrics: one record per run (agy reports no token counts, so duration and outcome only).
 metrics="${AGENT_METRICS_DIR:-$HOME/.local/state/agent-metrics}"
 mkdir -p "$metrics"
@@ -140,10 +146,6 @@ tail -n "$lines" "$log"
 echo "---"
 if grep -q "terminal sandbox is not available" "$log"; then
   echo "WARNING: agy reported the terminal sandbox unavailable and fell back to default mode."
-  if [ "$mode" = write ] && [ "$no_sandbox" != 1 ]; then
-    echo "agy-delegate: sandbox unavailable: agy fell back to unsandboxed default mode, so this write run is not trusted." >&2
-    [ "$status" != 0 ] || status=4
-  fi
 fi
 echo "agy exit: $status | workspace: $root | full log: $log ($(wc -l <"$log") lines)"
 exit "$status"
