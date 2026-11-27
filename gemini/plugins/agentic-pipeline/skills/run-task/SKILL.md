@@ -15,11 +15,11 @@ You are the orchestrator. Stay hands-off: do not read source code in this sessio
 - Create the worktree unless it exists: `git worktree add <worktree> -b <branch> <base>`. Then load its skill packs: `cd <worktree> && agent-profile sync --quiet`.
 
 ## Running a role
-Run each role with `invoke_subagent`, args `Subagents: [{Prompt, Role, TypeName, Workspace: "inherit"}]`. `Workspace: "inherit"` is required. The prompt names the absolute task path and the absolute worktree path, and for the reviewer also the base and the latest budget report. `TypeName` is `tester`, `writer`, or `reviewer`; the `-inherit` variants (`writer-inherit`, `reviewer-inherit`) run on the orchestrator's model.
+Run each role with `invoke_subagent`, args `Subagents: [{Prompt, Role, TypeName, Workspace: "inherit"}]`. `Workspace: "inherit"` is required. The prompt names the absolute task path and the absolute worktree path, and for the reviewer also the base and the latest budget report. `TypeName` is `tester`, `writer`, or `reviewer`; `writer-pro` and `reviewer-pro` run on the pro model; the `-inherit` variants (`writer-inherit`, `reviewer-inherit`) run on the orchestrator's model.
 
 Model values in the task's `writer:` and `reviewer:` fields:
 - `agy-flash`: TypeName `writer` or `reviewer`.
-- `agy-pro`: the `-inherit` variant of the role.
+- `agy-pro`: TypeName `writer-pro` or `reviewer-pro`.
 - A Claude value (`claude-haiku`, `claude-sonnet`, `sonnet`, `opus`): use Claude only for that role, and only when the field names a Claude model. Write the prompt to a file, then run `cd <worktree> && /home/naci/projects/personal/agentic_workflow/claude/scripts/claude-delegate.sh -m <haiku|sonnet|opus> write -f <prompt-file>` for a writer, or `plan` for a reviewer. The prompt says "Follow <absolute task path>" and names the worktree.
 - The tester is always an agy subagent.
 
@@ -36,11 +36,11 @@ After every step, append one line to the task's **Log**: `<date> <step> <agent>/
 6. **Review**: set status `review`. Run the reviewer named in the task's `reviewer:` field.
    - `APPROVE`: go to step 7.
    - `CHANGES_REQUESTED`: send the findings to the writer (step 2), then steps 3, 4 and 6 again.
-   - `ESCALATE`: rerun the review one tier up: `agy-flash` to `agy-pro`, `agy-pro` to the inherit variant, `sonnet` to `opus`.
+   - `ESCALATE`: rerun the review one tier up: `agy-flash` to `agy-pro`, `agy-pro` to the `-inherit` variant, `sonnet` to `opus`.
 7. **Done**: set status `ready-for-human`. Run the budget check once more, so the final diff size is logged.
 
 ## Escalation (count from the Log, not from memory)
-- 2 failed writer attempts on the same model: move one tier up (`agy-flash`, `agy-pro`, then the `-inherit` variant; for Claude writers `haiku`, `sonnet`, `opus`), and note it in the Log.
+- 2 failed writer attempts on the same model: move one tier up (`agy-flash`, then `agy-pro`, then the `-inherit` variant; for Claude writers `haiku`, `sonnet`, `opus`), and note it in the Log.
 - 2 review rounds with `CHANGES_REQUESTED`: stop, set status `blocked`, and ask the user.
 - Any subagent reports `blocked` (spec ambiguity, out-of-scope change): stop and ask the user. Do not guess.
 
