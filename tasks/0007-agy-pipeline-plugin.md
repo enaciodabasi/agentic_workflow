@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: tests
+status: writing
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -61,6 +61,7 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 done -> ready-for-human; final budget (manual): 20 files changed, 441 insertions(+), 47 deletions(-); open: agy's own sandbox unavailable, so --mode auto fell back to default mode
 - 2026-11-27 finding: e2e runs were not really sandboxed. agy reads kernel.apparmor_restrict_unprivileged_userns and skipped its sandbox; agy-delegate.sh only probed bwrap. The user added /etc/apparmor.d/agy, and the sandbox now runs, but agy retried a blocked write with `BypassSandbox: true` and escaped (auto mode, no skip-permissions flag)
 - 2026-11-27 decision (user): reopen 0007. Add the BypassSandbox deny guard (plugin and global hooks) and make agy-delegate.sh fail when agy falls back from the sandbox. Keep --dangerously-skip-permissions. Budget files<=25, lines<=+620. Rerun e2e after
+- 2026-11-27 tests-write tester/sonnet -> +7 AC5/AC6 tests, 3 fail as expected
 
 ## Handoff
 
