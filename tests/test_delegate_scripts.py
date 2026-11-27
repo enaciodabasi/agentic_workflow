@@ -217,5 +217,67 @@ class AgyDelegateSandboxFailure(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+class AgyDelegateCommitAndAuto(Base):
+    """AC7 and AC9 of task 0007: leftover changes are committed; the auto-mode notice only warns."""
+    CC = r"^(feat|fix|chore|docs|test|refactor)(\(.+\))?: \S"
+    AUTO = "--mode auto is not available for this account; continuing in the default mode"
+
+    def setUp(self):
+        super().setUp()
+        self.git("checkout", "-q", "-b", "task/x")
+        self.bindir = self.t / "bin"
+        bw = self.bindir / "bwrap"
+        bw.write_text("#!/usr/bin/env bash\nexit 0\n")
+        bw.chmod(0o755)
+        self.env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+    def fake_agy(self, text="done", leave_file=False):
+        a = self.bindir / "agy"
+        touch = "echo content > leftover.txt\n" if leave_file else ""
+        a.write_text(f"#!/usr/bin/env bash\n{touch}echo '{text}'\n")
+        a.chmod(0o755)
+
+    def run_mode(self, mode):
+        args = ["-f", str(self.prompt)]
+        return sh(["bash", str(AGY_DELEGATE), mode, *args], self.repo, self.env)
+
+    def out(self, *a):
+        return subprocess.run(["git", *a], cwd=self.repo, capture_output=True, text=True).stdout.strip()
+
+    def test_0007_ac7_write_commits_leftovers_on_task_branch(self):
+        self.fake_agy(leave_file=True)
+        before = int(self.out("rev-list", "--count", "HEAD"))
+        r = self.run_mode("write")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(int(self.out("rev-list", "--count", "HEAD")), before + 1)
+        self.assertRegex(self.out("log", "-1", "--format=%s"), self.CC)
+        self.assertEqual(self.out("status", "--porcelain"), "")
+        self.assertEqual(self.out("rev-parse", "--abbrev-ref", "HEAD"), "task/x")
+        self.assertIn("leftover.txt", self.out("show", "--name-only", "--format=", "HEAD"))
+
+    def test_0007_ac7_no_commit_when_clean_or_plan(self):
+        self.fake_agy()
+        head = self.out("rev-parse", "HEAD")
+        self.assertEqual(self.run_mode("write").returncode, 0)
+        self.assertEqual(self.out("rev-parse", "HEAD"), head)
+        self.fake_agy(leave_file=True)
+        self.assertEqual(self.run_mode("plan").returncode, 0)
+        self.assertEqual(self.out("rev-parse", "HEAD"), head)
+
+    def test_0007_ac7_never_commits_on_default_branch(self):
+        self.git("checkout", "-q", "main")
+        self.fake_agy(leave_file=True)
+        head = self.out("rev-parse", "HEAD")
+        r = self.run_mode("write")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.out("rev-parse", "HEAD"), head)
+
+    def test_0007_ac9_auto_mode_notice_warns_without_failing(self):
+        self.fake_agy(text=self.AUTO)
+        r = self.run_mode("write")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("warning", (r.stdout + r.stderr).lower())
+
+
 if __name__ == "__main__":
     unittest.main()

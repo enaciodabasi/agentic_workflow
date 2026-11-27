@@ -101,6 +101,15 @@ class AgyRunTask(unittest.TestCase):
         self.assertNotIn("inherit", pro_line)
         self.assertRegex(t, r"(?is)agy-pro[^.\n]*(then|to)[^.\n]*inherit")
 
+    def test_0007_ac8_commit_discipline(self):
+        t = self.t
+        self.assertRegex(t, r"(?i)(do not|don't|never|must not)[^.\n]*commit")
+        self.assertRegex(t, r"(?i)commit[^.\n]*(after (each|every) step|each step)|after (each|every) step[^.\n]*commit")
+        self.assertRegex(t, r"(?is)ready-for-human[^.\n]*(uncommitted|clean|dirty)|(uncommitted|dirty)[^.\n]*ready-for-human")
+        self.assertRegex(t, r"(?i)read-only[^.\n]*\.git|\.git[^.\n]*read-only")
+        self.assertRegex(t, r"(?i)delegate[^.\n]*commit|commit[^.\n]*delegate")
+        self.assertRegex(t, r"(?i)\blog")
+
     def test_ac2_escalation_ladder(self):
         for s in ("agy-flash", "agy-pro", "inherit", "ESCALATE", "opus"):
             self.assertIn(s, self.t)
