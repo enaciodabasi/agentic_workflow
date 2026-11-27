@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: blocked
+status: writing
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -82,6 +82,7 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 tests-write tester/sonnet -> review-fix tests, 3 fail as expected
 - 2026-11-27 writer writer/sonnet -> 15edaa5, suite 131 OK; budget (manual) 24 files, +705 -52 within lines<=+720
 - 2026-11-27 review reviewer/opus round 2 (AC7-AC9) -> CHANGES_REQUESTED: run-task SKILL.md:27 says "only if `agy-delegate.sh` was started this session", which reads the wrong way round; reviewer proposes "...only if this session was launched by `agy-delegate.sh`". 2 rounds reached, so blocked; asking the user
+- 2026-11-27 decision (user): apply the reviewer's wording fix and finish; no third review, and no suite or budget rerun
 
 ## Handoff
 
