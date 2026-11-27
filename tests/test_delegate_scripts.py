@@ -121,6 +121,12 @@ class ClaudeDelegate(Base):
         self.assertEqual(r.returncode, 2)
         self.assertIn("mode must be", r.stderr)
 
+    def test_ac1_rejects_non_numeric_lines(self):
+        r = self.run_cd("-n", "abc", "plan", "-f", str(self.prompt))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("-n needs a number", r.stderr)
+        self.assertNotIn("STUB-ARGV", r.stdout)
+
 
 class AgyWrapper(Base):
     def run_agy(self, *args):
