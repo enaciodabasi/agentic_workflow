@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render agy subagent files from claude/agents/*.md. `--check` exits 1 if generated files differ."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ def render(name, fields, body, model):
     tools = []
     for t in (x.strip() for x in fields["tools"].split(",")):
         tools += [x for x in TOOLS[t] if x not in tools]
-    lines = [f"name: {name}", f"description: {fields['description']}", "tools:"]
+    lines = [f"name: {name}", f"description: {json.dumps(fields['description'])}", "tools:"]
     lines += [f"  - {t}" for t in tools]
     lines += ["mainAgent: false", "subagent: true", f"model: {model}"]
     return "---\n" + "\n".join(lines) + "\n---\n" + body

@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Writes tests from a task spec's acceptance criteria, then runs them and reports results. Use before the writer (tests-first) for new behavior and bug fixes, and after the writer to run the suite. Never fixes source code.
+description: "Writes tests from a task spec's acceptance criteria, then runs them and reports results. Use before the writer (tests-first) for new behavior and bug fixes, and after the writer to run the suite. Never fixes source code."
 tools:
   - read_file
   - run_command

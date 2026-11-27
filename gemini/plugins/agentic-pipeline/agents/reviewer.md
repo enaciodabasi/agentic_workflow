@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only review of a task branch's diff against its task spec. Use after the writer and tester finish. Default model is mid-tier; the orchestrator reruns it on the top-tier model when the verdict is ESCALATE or the diff is security-sensitive.
+description: "Read-only review of a task branch's diff against its task spec. Use after the writer and tester finish. Default model is mid-tier; the orchestrator reruns it on the top-tier model when the verdict is ESCALATE or the diff is security-sensitive."
 tools:
   - read_file
   - run_command

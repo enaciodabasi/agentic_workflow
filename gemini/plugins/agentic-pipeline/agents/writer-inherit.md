@@ -1,6 +1,6 @@
 ---
 name: writer-inherit
-description: Implements one task from a task spec file in tasks/. Use for all code-writing work the orchestrator delegates. Default model is mid-tier; the orchestrator may override to a cheap model when the spec is precise and the change is mechanical.
+description: "Implements one task from a task spec file in tasks/. Use for all code-writing work the orchestrator delegates. Default model is mid-tier; the orchestrator may override to a cheap model when the spec is precise and the change is mechanical."
 tools:
   - read_file
   - run_command
