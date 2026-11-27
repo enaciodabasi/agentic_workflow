@@ -23,7 +23,6 @@ WRAPPERS = W / "shared" / "shell" / "agent-wrappers.sh"
 STUB = """#!/usr/bin/env bash
 echo "STUB-ARGV: $*"
 echo "STUB-CWD: $(pwd -P)"
-if [ ! -t 0 ]; then echo "STUB-STDIN: $(cat)"; fi
 for i in $(seq 1 ${STUB_LINES:-0}); do echo "filler line $i"; done
 """
 
@@ -76,9 +75,6 @@ class ClaudeDelegate(Base):
         env = {**self.env, **(extra_env or {})}
         return sh(["bash", str(CLAUDE_DELEGATE), *args], cwd or self.repo, env)
 
-    def test_ac1_script_exists(self):
-        self.assertTrue(CLAUDE_DELEGATE.is_file())
-
     def test_ac1_plan_runs_claude_p_readonly_in_git_root_with_model(self):
         r = self.run_cd("-m", "sonnet", "plan", "-f", str(self.prompt), cwd=self.repo / "sub")
         out = r.stdout
@@ -95,14 +91,22 @@ class ClaudeDelegate(Base):
 
     def test_ac1_write_refuses_main_branch(self):
         r = self.run_cd("write", "-f", str(self.prompt))
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("refuses branch 'main'", r.stderr)
         self.assertNotIn("STUB-ARGV", r.stdout)
+
+    def test_ac1_write_refuses_detached_head(self):
+        self.git("checkout", "-q", "--detach")
+        r = self.run_cd("write", "-f", str(self.prompt))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("detached HEAD", r.stderr)
 
     def test_ac1_write_refuses_dirty_tree(self):
         self.git("checkout", "-q", "-b", "task/0001-x")
         (self.repo / "dirty.txt").write_text("x")
         r = self.run_cd("write", "-f", str(self.prompt))
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("clean working tree", r.stderr)
         self.assertNotIn("STUB-ARGV", r.stdout)
 
     def test_ac1_write_runs_on_clean_task_branch(self):
@@ -110,11 +114,12 @@ class ClaudeDelegate(Base):
         r = self.run_cd("-m", "sonnet", "write", "-f", str(self.prompt))
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         self.assertIn("STUB-ARGV", r.stdout)
-        self.assertNotIn("--permission-mode plan", r.stdout)
+        self.assertIn("--permission-mode acceptEdits", r.stdout)
 
     def test_ac1_rejects_bad_mode(self):
         r = self.run_cd("bogus", "-f", str(self.prompt))
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("mode must be", r.stderr)
 
 
 class AgyWrapper(Base):
@@ -136,12 +141,19 @@ class AgyWrapper(Base):
 
     def test_ac2_caller_project_or_conversation_wins(self):
         self.register_project("proj-abc")
-        for args in (["--project", "mine"], ["--conversation", "c1"], ["-r", "c1"], ["-c"]):
+        for args in (["--project", "mine"], ["--conversation", "c1"], ["-r", "c1"], ["-c"], ["--remote-agent"]):
             with self.subTest(args=args):
                 out = self.run_agy(*args, "-p", "hi").stdout
                 self.assertNotIn("proj-abc", out)
                 self.assertNotIn("--new-project", out)
                 self.assertIn(" ".join(args), out)
+
+    def test_ac2_subcommands_and_caller_new_project_not_pinned(self):
+        self.register_project("proj-abc")
+        for args in (["models"], ["mcp", "list"], ["--new-project", "-p", "hi"]):
+            with self.subTest(args=args):
+                out = self.run_agy(*args).stdout
+                self.assertIn("STUB-ARGV: " + " ".join(args) + "\n", out)
 
 
 class AgyDelegateRegression(Base):

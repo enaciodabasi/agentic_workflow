@@ -24,6 +24,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+case "$lines" in ''|*[!0-9]*) die "-n needs a number" ;; esac
+
 mode="${1:-}"; shift || true
 case "$mode" in plan|write) ;; *) die "mode must be 'plan' or 'write' (see --help)" ;; esac
 [ "${1:-}" = "-f" ] || die "pass the prompt with -f <file>"
@@ -60,7 +62,7 @@ log="$log_dir/$(date +%Y%m%d-%H%M%S)-$mode-$(basename "$root").log"
 
 set +e
 timeout "$timeout_d" claude -p "$header
-$prompt" "${flags[@]}" >"$log" 2>&1
+$prompt" "${flags[@]}" </dev/null >"$log" 2>&1
 status=$?
 set -e
 

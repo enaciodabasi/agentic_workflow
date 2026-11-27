@@ -17,8 +17,10 @@ claude() { _agent_profile_sync; command claude "$@"; }
 agy() {
   _agent_profile_sync
   local a root project pin=()
+  # Subcommands (agy models, agy mcp ...) reject extra flags: pin only bare or flag-led calls.
+  if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then command agy "$@"; return; fi
   for a in "$@"; do
-    case "$a" in --project|--project=*|--conversation|--conversation=*|-r|--resume|-c|--continue) command agy "$@"; return ;; esac
+    case "$a" in --project|--project=*|--conversation|--conversation=*|-r|--resume|-c|--continue|--new-project|--remote-agent|--remote-agent=*) command agy "$@"; return ;; esac
   done
   if root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
     project="$(agy_project_for "$root")"
