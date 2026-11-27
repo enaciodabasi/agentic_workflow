@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: agy pipeline plugin: skills, rules, wiring
-status: writing
+status: review
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0007
@@ -43,6 +43,9 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 writer writer/sonnet -> 6407f06, suite 108/108 OK; rules file is rules/orchestrator.md (agy loads rules/*.md); open: no `pro` agent variant exists, so run-task maps agy-pro to the -inherit agents
 - 2026-11-27 decision (user): widen scope. build_agy_agents.py generates `writer-pro` and `reviewer-pro` (`model: pro`); ladder is flash, pro, inherit as in the design. Budget raised to files<=22, lines<=+520
 - 2026-11-27 tests-write tester/sonnet -> +3 pro-variant and ladder tests, 3 fail as expected
+- 2026-11-27 writer writer/sonnet -> bbd6c20 (pro variants), suite OK
+- 2026-11-27 budget (manual, diff_budget.py fails on the worktree path) -> 20 files, +430 -47 (net +383), within files<=22, lines<=+520
+- 2026-11-27 simplify writer/sonnet -> no changes
 - 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
 
 ## Handoff
