@@ -1,7 +1,7 @@
 ---
 id: 0006
 title: claude-delegate script and agy project pinning
-status: todo
+status: ready-for-human
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0006
@@ -35,6 +35,15 @@ Add `claude-delegate.sh` so agy can hand a role to Claude, and make the `agy` sh
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0006 -> ok
+- 2026-11-27 tests-write tester/sonnet -> 11 tests, 5 fail as expected; 3 negative tests pass trivially, recheck in run
+- 2026-11-27 writer start writer/sonnet
+- 2026-11-27 crash recovery: worktree index rebuilt, rebased on 3e609a7; writer work committed as dd3cfcd
+- 2026-11-27 review reviewer/opus -> CHANGES_REQUESTED. The agy wrapper pinned subcommands (`agy models --new-project` exits 1 on agy 1.5.18). The write-mode test could not catch a permission-mode regression. The refusal tests checked only for a nonzero exit
+- 2026-11-27 fix orchestrator 1c13bb5: pin only bare or flag-led calls; skip --new-project/--remote-agent; claude gets </dev/null; -n validated; tests assert acceptEdits, exit 2 and the stderr text, plus a detached-HEAD test. New wrapper tests fail on dd3cfcd
+- 2026-11-27 re-review reviewer/opus -> APPROVE; follow-up test for -n added
+- 2026-11-27 decision: budget overage accepted. Mostly tests; the reviewer judged the budget underestimated. The extra file and the scope hits come from the spec's "factor the lookup" instruction
+- 2026-11-27 known limit: the prompt goes in as one argv, so it is capped at 128 KiB (MAX_ARG_STRLEN), the same as agy-delegate.sh
 
 ## Handoff
 

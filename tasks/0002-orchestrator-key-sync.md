@@ -1,7 +1,7 @@
 ---
 id: 0002
 title: Per-repo orchestrator key and plugin sync
-status: todo
+status: ready-for-human
 writer: claude-sonnet
 reviewer: sonnet
 worktree: ../wt/agentic_workflow-0002
@@ -37,6 +37,14 @@ Add an `orchestrator` key to `[repos]` entries in `profiles.toml` and make `agen
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0002 -> ok
+- 2026-11-27 tests-write tester/sonnet -> 10 tests, 8 fail as expected
+- 2026-11-27 writer start writer/sonnet
+- 2026-11-27 crash recovery: worktree index rebuilt, rebased on 3e609a7; writer work committed as 8fef530
+- 2026-11-27 review reviewer/sonnet -> CHANGES_REQUESTED (duplicate test, repo_entry read twice, stale copy lost its exclude line)
+- 2026-11-27 fix orchestrator 66ebe44: all three fixed. Kept test_ac2_sync_is_idempotent (sync runs every launch; covers the new sig check). Kept local `import shutil` (matches sync_agy)
+- 2026-11-27 re-review reviewer/sonnet -> APPROVE
+- 2026-11-27 decision: budget overage accepted, +221 vs +170 (code +62, tests +161); every remaining test traces to an AC
 
 ## Handoff
 

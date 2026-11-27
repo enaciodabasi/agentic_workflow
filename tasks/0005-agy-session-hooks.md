@@ -1,7 +1,7 @@
 ---
 id: 0005
 title: agy session-start context and usage metrics
-status: todo
+status: ready-for-human
 writer: claude-sonnet
 reviewer: sonnet
 worktree: ../wt/agentic_workflow-0005
@@ -36,6 +36,17 @@ Give `session_start.py` an agy output mode, add an agy `Stop` hook that logs tok
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0005 -> ok
+- 2026-11-27 tests-write tester/sonnet -> 7 tests, 4 fail as expected; tests use --agy flag (design said positional agy): accepted
+- 2026-11-27 decision: 0002 not landed; hook reads orchestrator key from profiles.toml with select()-style glob match, switch to 0002 API at merge
+- 2026-11-27 writer start writer/sonnet
+- 2026-11-27 crash recovery: worktree index rebuilt, rebased on 3e609a7 (test git-env isolation)
+- 2026-11-27 orchestrator fix: session_start imports agy_stop_metrics only in --agy mode; Stop upsert keeps corrupt lines and drops blank ones instead of losing the record. 2 regression tests, both fail on the old code. Suite OK
+- 2026-11-27 writer work committed as 0c3463c
+- 2026-11-27 review reviewer/sonnet -> CHANGES_REQUESTED (shared temp file name, restating docstring, duplicate test)
+- 2026-11-27 fix orchestrator: per-pid temp file, docstring and test_claude_output_unchanged removed. Deletions plus a file-name change only, so no re-review. Suite OK
+- 2026-11-27 known limitation: the Stop upsert (read, rewrite, os.replace) can drop a Claude record that session_end_metrics.py appends in the same milliseconds. That costs one missing report row, not corruption. A real fix needs a shared flock in both hooks, and session_end_metrics.py is out of scope here: follow-up task
+- 2026-11-27 decision: budget waived. +251 vs +180 lines (code +114, tests +139); 6 vs 5 files and the fixture's scope hit come from the spec's required tests/fixtures/ transcript
 
 ## Handoff
 

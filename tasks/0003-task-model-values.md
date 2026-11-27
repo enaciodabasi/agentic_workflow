@@ -1,7 +1,7 @@
 ---
 id: 0003
 title: Validate task writer and reviewer values
-status: todo
+status: ready-for-human
 writer: claude-haiku
 reviewer: sonnet
 worktree: ../wt/agentic_workflow-0003
@@ -33,6 +33,11 @@ Make `check_task.py` accept the agy and Claude values for `writer:` and `reviewe
 - Check command: `python3 -m unittest discover -s tests`
 
 ## Log
+- 2026-11-27 setup worktree ../wt/agentic_workflow-0003 -> ok
+- 2026-11-27 tests-write tester/sonnet -> 4 tests, invalid_* fail as expected (21/31 pass)
+- 2026-11-27 writer start writer/haiku
+- 2026-11-27 crash recovery: worktree index rebuilt, rebased on 3e609a7; writer work committed as ffc9e3e
+- 2026-11-27 review reviewer/sonnet -> APPROVE (no blocking findings; budget +44 -6 within files<=3, lines<=+60)
 
 ## Handoff
 
