@@ -47,7 +47,10 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 budget (manual, diff_budget.py fails on the worktree path) -> 20 files, +430 -47 (net +383), within files<=22, lines<=+520
 - 2026-11-27 simplify writer/sonnet -> no changes
 - 2026-11-27 review reviewer/opus -> APPROVE (minor: run-task prompt file location, "LSP" dropped from Locate, plugin skill frontmatter minimal)
+- 2026-11-27 writer writer/sonnet -> e1783fd (minor fixes: prompt on stdin, LSP restored), suite 111 OK
+- 2026-11-27 decision (user): run e2e with the sandbox first; stop and ask before any --no-sandbox run
 - 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
+- 2026-11-27 e2e run1/run2 NOT RUN: agy-delegate.sh write refused: "agy-delegate: terminal sandbox unavailable (AppArmor blocks user namespaces). Fix the sandbox, or pass --no-sandbox to accept running unsandboxed." (bwrap: setting up uid map: Permission denied). Scratch repo /tmp/scratch0007 ready (plugin installed via agent_profile.py sync with temp AGENT_PROFILES, tasks 0001-sub reviewer agy-pro, 0002-mul reviewer sonnet); no subagents ran, no tokens
 
 ## Handoff
 
