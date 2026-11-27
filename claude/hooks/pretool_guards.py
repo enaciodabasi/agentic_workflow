@@ -150,7 +150,7 @@ def dispatch_agy(data: dict, cwd: str) -> None:
         dispatch("Edit", {"file_path": path}, cwd)
     elif tool == "invoke_subagent":
         for sub in args.get("Subagents", []):
-            dispatch("Task", {"subagent_type": sub.get("TypeName"), "prompt": sub.get("Prompt", "")}, cwd)
+            dispatch("Task", {"subagent_type": (sub.get("TypeName") or "").removesuffix("-inherit"), "prompt": sub.get("Prompt", "")}, cwd)
 
 
 def main() -> None:

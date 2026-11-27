@@ -1,7 +1,11 @@
 {
   "PreToolUse": [
     {"matcher": "run_command", "hooks": [{"type": "command", "command": "/home/naci/projects/personal/agentic_workflow/shared/hooks/block-push-merge.sh agy", "timeout": 10}]},
-    {"matcher": "read_file|edit_file|write_file|run_command|invoke_subagent", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]}
+    {"matcher": "read_file", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]},
+    {"matcher": "edit_file", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]},
+    {"matcher": "write_file", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]},
+    {"matcher": "run_command", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]},
+    {"matcher": "invoke_subagent", "hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/pretool_guards.py agy", "timeout": 10}]}
   ],
   "SessionStart": [{"hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/session_start.py --agy", "timeout": 10}]}],
   "Stop": [{"hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/shared/hooks/agy_stop_metrics.py", "timeout": 10}]}]
