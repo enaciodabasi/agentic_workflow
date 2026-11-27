@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: agy adapter for the pretool guards
-status: writing
+status: tests
 writer: claude-sonnet
 reviewer: opus
 worktree: ../wt/agentic_workflow-0004
@@ -46,6 +46,7 @@ Make `pretool_guards.py` handle agy hook payloads, and add the plugin `hooks.jso
 - 2026-11-27 simplify writer/sonnet -> no changes (diff already minimal)
 - 2026-11-27 review reviewer/opus round 1 -> CHANGES_REQUESTED: writer-inherit skips the AC1 gate; matcher regex unverified; push guard registered twice; agy cwd unknown; no hooks.json registration test
 - 2026-11-27 decision: AC1 widened to cover `-inherit` variants (R9 intent). Duplicate block-push-merge kept: unknown whether global hooks reach agy subagents, and running it twice is harmless
+- 2026-11-27 writer writer/sonnet fix round 1 -> 7e9446e, suite OK; payload has `cwd` (equals workspace), hook process cwd is ~/.gemini/config
 - 2026-11-27 probe (agy-delegate plan, throwaway PreToolUse hook, hooks.json restored): read_file args `Path` (+ `StartLine`, `EndLine` for a range), edit_file args `Path`, `Target`, `Replacement`; key is `Path`, not `AbsolutePath`. write_file not probed; guard accepts `Path` or `AbsolutePath`. Plan mode did not block edit_file.
 - 2026-11-27 probe 2 (hooks.json restored, cmp ok): agy payload top-level keys artifactDirectoryPath, conversationId, cwd, hookEventName, lastUserInput, modelName, stepIdx, toolCall, transcriptPath, workspacePaths. `cwd` is present (the workspace); the hook process cwd is ~/.gemini/config, so the payload `cwd` is required and already used.
 

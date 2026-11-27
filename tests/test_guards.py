@@ -99,9 +99,10 @@ class AgyGuards(unittest.TestCase):
         self.tmp.cleanup()
 
     def call(self, name, args, cwd=None):
-        r = subprocess.run(["python3", str(PRETOOL), "agy"], input=json.dumps({"toolCall": {"name": name, "args": args}}),
-                           capture_output=True, text=True, cwd=str(cwd or self.d))
-        return r
+        # Real agy sends the workspace as payload `cwd`; the hook process itself runs elsewhere.
+        payload = {"cwd": str(cwd or self.d), "toolCall": {"name": name, "args": args}}
+        return subprocess.run(["python3", str(PRETOOL), "agy"], input=json.dumps(payload),
+                              capture_output=True, text=True, cwd="/")
 
     def decision(self, name, args, cwd=None):
         r = self.call(name, args, cwd)
@@ -121,6 +122,15 @@ class AgyGuards(unittest.TestCase):
                 self.assertTrue(out["reason"])
             self.assertEqual(self.decision("invoke_subagent", self.sub((t, good))), "allow")
         self.assertEqual(self.decision("invoke_subagent", self.sub(("reviewer", "do it"))), "allow")
+
+    def test_ac1_inherit_variants(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        for t in ("writer-inherit", "tester-inherit"):
+            for prompt in ("do it", f"Follow {self.d / 'bad.md'}"):
+                out = json.loads(self.call("invoke_subagent", self.sub((t, prompt))).stdout)
+                self.assertEqual(out["decision"], "deny", (t, prompt))
+                self.assertTrue(out["reason"])
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("writer-inherit", good))), "allow")
 
     def test_ac1_checks_each_entry(self):
         good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
@@ -177,3 +187,19 @@ class AgyGuards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class AgyRegistration(unittest.TestCase):
+    def test_ac3_hooks_json_registers_guards(self):
+        hooks = json.loads((W / "gemini" / "plugins" / "agentic-pipeline" / "hooks.json").read_text())["PreToolUse"]
+
+        def cmds(tool):
+            return [h["command"] for e in hooks if e["matcher"] == tool for h in e["hooks"]]
+
+        def runs(tool, script):
+            return any(c.split()[-2].endswith(script) and c.split()[-1] == "agy" for c in cmds(tool))
+
+        for tool in ("read_file", "edit_file", "write_file", "run_command", "invoke_subagent"):
+            self.assertTrue(runs(tool, "pretool_guards.py"), tool)
+        self.assertTrue(runs("run_command", "block-push-merge.sh"))
