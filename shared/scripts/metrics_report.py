@@ -52,13 +52,15 @@ def main():
     runs = load("agy-runs.jsonl", since)
 
     by_model = defaultdict(lambda: dict.fromkeys(F, 0))
+    by_agy = defaultdict(lambda: dict.fromkeys(F, 0))
     by_work = defaultdict(lambda: {"sessions": 0, "out": 0, "in": 0})
     for r in sessions.values():
         key = f"{r.get('repo')} / {'task ' + r['task'] if r.get('task') else (r.get('branch') or '-')}"
         by_work[key]["sessions"] += 1
+        models = by_agy if r.get("agent") == "agy" else by_model
         for m, u in r.get("models", {}).items():
             for f in F:
-                by_model[m][f] += u.get(f, 0)
+                models[m][f] += u.get(f, 0)
             by_work[key]["out"] += u.get("output_tokens", 0)
             by_work[key]["in"] += sum(u.get(f, 0) for f in F[:3])
 
@@ -80,6 +82,10 @@ def main():
         lines.append(f"- Cache hit ratio (cache read / all input): {tot['cache_read_input_tokens'] / all_in:.0%}")
     if tot["output_tokens"]:
         lines.append(f"- Non-Opus share of output tokens (cheap-worker share): {cheap_out / tot['output_tokens']:.0%}")
+    if by_agy:
+        lines += ["", "## agy tokens by model", "", "| Model | Fresh input | Cache read | Output |", "|---|---|---|---|"]
+        for m, u in sorted(by_agy.items(), key=lambda x: -x[1]["output_tokens"]):
+            lines.append(f"| {m} | {k(u['input_tokens'])} | {k(u['cache_read_input_tokens'])} | {k(u['output_tokens'])} |")
     lines += ["", "## By repo and task", "", "| Repo / task | Sessions | Input | Output |", "|---|---|---|---|"]
     for w, v in sorted(by_work.items(), key=lambda x: -x[1]["out"]):
         lines.append(f"| {w} | {v['sessions']} | {k(v['in'])} | {k(v['out'])} |")

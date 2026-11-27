@@ -1,0 +1,4 @@
+{
+  "SessionStart": [{"hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/claude/hooks/session_start.py --agy", "timeout": 10}]}],
+  "Stop": [{"hooks": [{"type": "command", "command": "python3 /home/naci/projects/personal/agentic_workflow/shared/hooks/agy_stop_metrics.py", "timeout": 10}]}]
+}
