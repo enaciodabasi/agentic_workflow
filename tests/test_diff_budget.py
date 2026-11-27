@@ -6,6 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Git hooks export GIT_DIR, GIT_INDEX_FILE and friends, and `git -C` does not override them.
+# Drop them so temp-repo git calls (and the script under test) never touch the real repo.
+for _k in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_k]
+
 W = Path(__file__).resolve().parent.parent
 SCRIPT = W / "shared" / "scripts" / "diff_budget.py"
 
