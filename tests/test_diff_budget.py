@@ -129,6 +129,23 @@ class DiffBudget(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("net +0", out)
 
+    def test_task_copy_inside_linked_worktree(self):
+        # `worktree:` is relative to the main checkout, also when the task file is the worktree's copy.
+        self.git("checkout", "-q", "main")
+        self.git("branch", "-q", "-D", "task/0002-parser")
+        wt = Path(self.tmp.name) / "wt" / "repo-0002"
+        self.git("worktree", "add", "-q", str(wt), "-b", "task/0002-parser", "main")
+        (wt / "src" / "parser.py").write_text("def parse():\n    return {}\n")
+        task = wt / "tasks" / "0002-parser.md"
+        task.parent.mkdir()
+        task.write_text(TASK.format(budget="files<=3, lines<=+20", deps="none")
+                        .replace("worktree: .", "worktree: ../wt/repo-0002"))
+        (self.repo / ".git" / "info" / "exclude").write_text("tasks/\n")
+        env = {**os.environ, "AGENT_METRICS_DIR": str(self.metrics)}
+        r = subprocess.run(["python3", str(SCRIPT), str(task)], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("1 files, +2 -0", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

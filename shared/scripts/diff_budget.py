@@ -104,7 +104,15 @@ def main() -> int:
         return 2
     fields, sections = parse(task.read_text(encoding="utf-8", errors="replace"))
     root = task.parent.parent if task.parent.name == "tasks" else task.parent
-    wt = Path(a.worktree) if a.worktree else (root / fields["worktree"] if fields.get("worktree") else Path.cwd())
+    # `worktree:` is relative to the main checkout. When the task file is the copy inside
+    # a linked worktree, resolve from the main checkout (parent of the common git dir).
+    try:
+        common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+        if common and Path(common).name == ".git":
+            root = Path(common).parent
+    except RuntimeError:
+        pass
+    wt =Path(a.worktree) if a.worktree else (root / fields["worktree"] if fields.get("worktree") else Path.cwd())
     wt = wt.resolve()
     budget = parse_budget(fields.get("budget", ""))
     allowed_deps = parse_deps(fields.get("deps", ""))
