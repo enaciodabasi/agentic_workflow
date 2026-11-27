@@ -51,6 +51,10 @@ Assemble the `agentic-pipeline` plugin with the agy versions of `design`, `new-t
 - 2026-11-27 decision (user): run e2e with the sandbox first; stop and ask before any --no-sandbox run
 - 2026-11-27 rules-file probe writer/sonnet -> agy docs: rules/ loads *.md, AGENTS.md only recommended; used rules/orchestrator.md, no probe needed, ~/.gemini untouched
 - 2026-11-27 e2e run1/run2 NOT RUN: agy-delegate.sh write refused: "agy-delegate: terminal sandbox unavailable (AppArmor blocks user namespaces). Fix the sandbox, or pass --no-sandbox to accept running unsandboxed." (bwrap: setting up uid map: Permission denied). Scratch repo /tmp/scratch0007 ready (plugin installed via agent_profile.py sync with temp AGENT_PROFILES, tasks 0001-sub reviewer agy-pro, 0002-mul reviewer sonnet); no subagents ran, no tokens
+- 2026-11-27 decision (user): run both e2e runs with --no-sandbox in /tmp/scratch0007 only
+- 2026-11-27 decision (user): --no-sandbox dropped. User added an AppArmor profile /etc/apparmor.d/bwrap (userns for /usr/bin/bwrap only); `bwrap --unshare-user` now works, so e2e runs use the sandbox
+- 2026-11-27 e2e run1 (all Gemini, sandboxed delegate; used worktree copy of agy-delegate.sh so sync installs the worktree plugin) -> PASS: tester, writer, reviewer-pro ran; task reached ready-for-human, 2/2 tests; 293s; no token numbers printed by agy; real workspace and worktree git status unchanged
+- 2026-11-27 e2e run2 (reviewer: sonnet) -> PASS: tester, writer, review via claude-delegate.sh plan (2 rounds: CHANGES_REQUESTED on tracked __pycache__, then APPROVE after writer fix); ready-for-human, 3/3 tests; 328s; claude-delegate tokens in agent-metrics sessions.jsonl (sonnet round1 out 2289, round2 out 1786); agy printed none; real workspace and worktree status unchanged
 
 ## Handoff
 
