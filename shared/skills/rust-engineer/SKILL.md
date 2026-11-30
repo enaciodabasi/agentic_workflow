@@ -1,6 +1,6 @@
 ---
 name: rust-engineer
-description: Writes, reviews, and debugs idiomatic Rust code with memory safety and zero-cost abstractions. Implements ownership patterns, manages lifetimes, designs trait hierarchies, builds async applications with tokio, and structures error handling with Result/Option. Use when building Rust applications, solving ownership or borrowing issues, designing trait-based APIs, implementing async/await concurrency, creating FFI bindings, or optimizing for performance and memory safety. Invoke for Rust, Cargo, ownership, borrowing, lifetimes, async Rust, tokio, zero-cost abstractions, memory safety, systems programming.
+description: Writes, reviews, and debugs idiomatic Rust code with memory safety and zero-cost abstractions. Implements ownership patterns, lifetimes, trait hierarchies, async with tokio, and error handling with Result/Option. Use for Rust development, borrowing issues, trait design, and FFI.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan

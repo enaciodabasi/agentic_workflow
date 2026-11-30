@@ -15,13 +15,22 @@ You are the orchestrator. Stay hands-off: do not read source code in this sessio
 - Create the worktree unless it exists: `git worktree add <worktree> -b <branch> <base>`. Then load its skill packs: `cd <worktree> && agent-profile sync --quiet`.
 
 ## Running a role
-Run each role with `invoke_subagent`, args `Subagents: [{Prompt, Role, TypeName, Workspace: "inherit"}]`. `Workspace: "inherit"` is required. The prompt names the absolute task path and the absolute worktree path, and for the reviewer also the base and the latest budget report. `TypeName` is `tester`, `writer`, or `reviewer`; `writer-pro` and `reviewer-pro` run on the pro model; the `-inherit` variants (`writer-inherit`, `reviewer-inherit`) run on the orchestrator's model.
+Run each role with `invoke_subagent`, args `Subagents: [{Prompt, Role, TypeName, Model, Workspace: "inherit"}]` (or flat arguments `{Prompt, Role, TypeName, Model, Workspace: "inherit"}`). `Workspace: "inherit"` is required. Always pass `Model` explicitly: `"flash"` for `tester`, `writer`, and `reviewer`; `"pro"` for `writer-pro` and `reviewer-pro`; `"inherit"` for the `-inherit` variants (`writer-inherit`, `reviewer-inherit`). Omitting `Model` defaults to `inherit` and runs costly top-tier models. The prompt names the absolute task path and the absolute worktree path, and for the reviewer also the base and the latest budget report.
 
 Model values in the task's `writer:` and `reviewer:` fields:
 - `agy-flash`: TypeName `writer` or `reviewer`.
 - `agy-pro`: TypeName `writer-pro` or `reviewer-pro`.
 - A Claude value (`claude-haiku`, `claude-sonnet`, `sonnet`, `opus`): use Claude only for that role, and only when the field names a Claude model. Pass the prompt on stdin, not as a file in the worktree (write mode refuses a dirty tree): `cd <worktree> && /home/naci/projects/personal/agentic_workflow/claude/scripts/claude-delegate.sh -m <haiku|sonnet|opus> write -f -` for a writer, or `plan` for a reviewer. The prompt says "Follow <absolute task path>" and names the worktree.
 - The tester is always an agy subagent.
+
+## Swarm mode
+Use this only when the user started the session with `/swarm`. Each agy role then runs as a swarm worker in place of `invoke_subagent`. Claude roles still go through `claude-delegate.sh`. Every other section of this skill still applies.
+
+- Run workers sequentially, exactly like subagents: at most one worker is `working` at any time. Hand out a step only after the previous worker posted its `[done]` report and you logged it. Then `swarm_wait` until the next report.
+- Add one worker per role, named `tester`, `writer`, `reviewer`. Add no narrator or monitor. When a role is needed again (tester phase `run`, a writer fix round), post to the existing worker by name. Kill each worker when the task reaches `ready-for-human` or `blocked`.
+- Brief: "Follow the role rules in `/home/naci/projects/personal/agentic_workflow/gemini/plugins/agentic-pipeline/agents/<role>.md`", plus the same content as a subagent prompt: absolute task path, absolute worktree path, phase or mode, and for the reviewer the base and the latest budget report. The worker posts `[done]` with that role's report and does not commit.
+- Pin `model` on every `add`. A model the user named for a role wins. Otherwise: tester and `agy-flash` get `gemini-3.8-flash-medium`, the `-inherit` variants leave `model` off, and for `agy-pro` ask the user which model to use.
+- Escalating a worker one tier means `swarm{action:"model"}` on it: `gemini-3.8-flash-medium`, then `gemini-3.8-flash-high`, then the orchestrator's model. Log the switch.
 
 ## Commits
 Subagents must not commit. The orchestrator commits after each step when `.git` is writable. Never set `ready-for-human` with uncommitted changes, unless a commit failed because `.git` is read-only; then note in the Log that the delegate commits after the run, but only if this session was launched by `agy-delegate.sh`. Otherwise, tell the user the tree is uncommitted.

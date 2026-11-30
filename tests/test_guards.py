@@ -125,12 +125,22 @@ class AgyGuards(unittest.TestCase):
 
     def test_ac1_inherit_variants(self):
         good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
-        for t in ("writer-inherit", "tester-inherit"):
+        for t in ("writer-inherit", "tester-inherit", "writer-pro", "writer-flash"):
             for prompt in ("do it", f"Follow {self.d / 'bad.md'}"):
                 out = json.loads(self.call("invoke_subagent", self.sub((t, prompt))).stdout)
                 self.assertEqual(out["decision"], "deny", (t, prompt))
                 self.assertTrue(out["reason"])
         self.assertEqual(self.decision("invoke_subagent", self.sub(("writer-inherit", good))), "allow")
+        self.assertEqual(self.decision("invoke_subagent", self.sub(("writer-pro", good))), "allow")
+
+    def test_ac1_flat_invocation_without_subagents_array(self):
+        good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"
+        for t in ("writer", "writer-pro", "tester"):
+            out = json.loads(self.call("invoke_subagent", {"TypeName": t, "Prompt": "do it", "Role": "x"}).stdout)
+            self.assertEqual(out["decision"], "deny", t)
+            self.assertTrue(out["reason"])
+            self.assertEqual(self.decision("invoke_subagent", {"TypeName": t, "Prompt": good, "Role": "x"}), "allow")
+        self.assertEqual(self.decision("invoke_subagent", {"TypeName": "reviewer", "Prompt": "do it", "Role": "x"}), "allow")
 
     def test_ac1_checks_each_entry(self):
         good = f"Follow {W / 'tasks' / '0004-agy-guards.md'}"

@@ -6,6 +6,7 @@ Sums usage per model over the main transcript and its subagent transcripts, dedu
 (Claude Code writes one transcript line per content block, each repeating the message's usage).
 A resumed session logs again with cumulative totals. The report keeps the last record per session.
 """
+import fcntl
 import json
 import os
 import re
@@ -71,8 +72,14 @@ def main() -> None:
         }
         out = Path(os.environ.get("AGENT_METRICS_DIR", Path.home() / ".local/state/agent-metrics"))
         out.mkdir(parents=True, exist_ok=True)
-        with open(out / "sessions.jsonl", "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec) + "\n")
+        path = out / "sessions.jsonl"
+        with open(path, "a", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                fh.write(json.dumps(rec) + "\n")
+                fh.flush()
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
     except Exception:
         pass
 

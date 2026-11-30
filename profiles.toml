@@ -27,11 +27,16 @@ detect = ["*.sh", "*.bash"]
 claude = ["shell-scripting"]
 agy = ["shell-scripting"]
 
+# Detection sees file names only. A Qt repo with only CMake and .cpp files needs `add = ["qt"]`.
+[packs.qt]
+detect = ["*.qml", "qmldir", "*.pro", "*.pri", "*.ui", "*.qrc"]
+claude = ["qt-cmake-project", "qt-cpp-review", "qt-qml", "qt-qml-review", "qt-qml-test", "qt-qml-test-run", "qt-qml-profiler", "qt-ui-design", "qt-canvas2d"]
+agy = ["qt-cmake-project", "qt-cpp-review", "qt-qml", "qt-qml-review", "qt-qml-test", "qt-qml-test-run", "qt-qml-profiler", "qt-ui-design", "qt-canvas2d"]
+
 # Explicit only (no detect): add it to a repo with `add = ["docs"]`.
 [packs.docs]
 claude = ["code-documenter"]
 agy = ["code-documenter"]
-
 # Per-repo overrides. Keys are path globs (~ allowed) matched against the main repo root,
 # so all worktrees of a repo get the same packs. The last matching entry wins.
 #
@@ -45,3 +50,11 @@ agy = ["code-documenter"]
 # into .agents/plugins/). Default and fallback: "claude".
 # [repos."~/projects/personal/example"]
 # orchestrator = "agy"
+
+[repos."~/projects/personal/sppoti"]
+orchestrator = "agy"
+add = ["qt"]
+
+# The qt-canvas2d recipes are .qml files; they must not select the pack here.
+[repos."~/projects/personal/agentic_workflow"]
+skip = ["qt"]

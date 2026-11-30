@@ -151,8 +151,11 @@ def dispatch_agy(data: dict, cwd: str) -> None:
     elif tool in ("edit_file", "write_file"):
         dispatch("Edit", {"file_path": path}, cwd)
     elif tool == "invoke_subagent":
-        for sub in args.get("Subagents", []):
-            dispatch("Task", {"subagent_type": (sub.get("TypeName") or "").removesuffix("-inherit"), "prompt": sub.get("Prompt", "")}, cwd)
+        subs = args.get("Subagents") or [args]
+        for sub in subs:
+            raw_type = sub.get("TypeName") or ""
+            clean_type = re.sub(r"-(inherit|pro|flash)$", "", raw_type)
+            dispatch("Task", {"subagent_type": clean_type, "prompt": sub.get("Prompt", "")}, cwd)
 
 
 def main() -> None:

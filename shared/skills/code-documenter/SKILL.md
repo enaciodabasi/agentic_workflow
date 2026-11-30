@@ -1,6 +1,6 @@
 ---
 name: code-documenter
-description: Generates, formats, and validates technical documentation — including docstrings, OpenAPI/Swagger specs, JSDoc annotations, doc portals, and user guides. Use when adding docstrings to functions or classes, creating API documentation, building documentation sites, or writing tutorials and user guides. Invoke for OpenAPI/Swagger specs, JSDoc, doc portals, getting started guides.
+description: Generates, formats, and validates technical documentation including docstrings, OpenAPI/Swagger specs, JSDoc annotations, and guides. Use when adding docstrings to functions/classes, creating API documentation, building doc portals, or writing user tutorials.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan

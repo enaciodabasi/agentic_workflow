@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render agy subagent files from claude/agents/*.md. `--check` exits 1 if generated files differ."""
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -10,7 +11,9 @@ SRC = ROOT / "claude" / "agents"
 OUT = ROOT / "gemini" / "plugins" / "agentic-pipeline" / "agents"
 ROLES = ("writer", "tester", "reviewer")
 INHERIT = ("writer", "reviewer")
-MODELS = {"haiku": "flash", "sonnet": "flash", "opus": "pro"}
+FLASH_MODEL = os.environ.get("AGY_FLASH_MODEL", "flash")
+PRO_MODEL = os.environ.get("AGY_PRO_MODEL", "pro")
+MODELS = {"haiku": FLASH_MODEL, "sonnet": FLASH_MODEL, "opus": PRO_MODEL}
 TOOLS = {
     "Read": ["read_file"],
     "Grep": ["run_command"],
@@ -39,7 +42,7 @@ def build():
         fields = {k.strip(): v.strip() for k, v in fields.items()}
         out[f"{role}.md"] = render(role, fields, m.group(2), MODELS[fields["model"]])
         if role in INHERIT:
-            out[f"{role}-pro.md"] = render(f"{role}-pro", fields, m.group(2), "pro")
+            out[f"{role}-pro.md"] = render(f"{role}-pro", fields, m.group(2), PRO_MODEL)
             out[f"{role}-inherit.md"] = render(f"{role}-inherit", fields, m.group(2), "inherit")
     return out
 

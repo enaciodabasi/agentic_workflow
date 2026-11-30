@@ -1,6 +1,6 @@
 ---
 name: cpp-pro
-description: Writes, optimizes, and debugs C++ applications using modern C++20/23 features, template metaprogramming, and high-performance systems techniques. Use when building or refactoring C++ code requiring concepts, ranges, coroutines, SIMD optimization, or careful memory management — or when addressing performance bottlenecks, concurrency issues, and build system configuration with CMake.
+description: Writes, optimizes, and debugs C++ code using modern C++20/23, templates, and high-performance techniques. Use when implementing concepts, ranges, coroutines, SIMD, or memory management, or when debugging concurrency, performance bottlenecks, and CMake builds.
 license: MIT
 metadata:
   author: https://github.com/Jeffallan

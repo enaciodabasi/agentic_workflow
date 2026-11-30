@@ -4,6 +4,7 @@
 Reads `{cwd, conversationId, transcriptPath}` on stdin. Writes only in repos whose orchestrator is agy.
 Also holds `orchestrator()`, shared with claude/hooks/session_start.py.
 """
+import fcntl
 import json
 import os
 import re
@@ -74,11 +75,18 @@ def main():
         out = Path(os.environ.get("AGENT_METRICS_DIR", Path.home() / ".local/state/agent-metrics"))
         out.mkdir(parents=True, exist_ok=True)
         path = out / "sessions.jsonl"
-        old = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-        kept = [x for x in old if x.strip() and session_of(x) != rec["session"]]
-        tmp = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text("\n".join(kept + [json.dumps(rec)]) + "\n", encoding="utf-8")
-        os.replace(tmp, path)
+        with open(path, "a+", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                fh.seek(0)
+                old = fh.read().splitlines()
+                kept = [x for x in old if x.strip() and session_of(x) != rec["session"]]
+                fh.seek(0)
+                fh.truncate(0)
+                fh.write("\n".join(kept + [json.dumps(rec)]) + "\n")
+                fh.flush()
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
     except Exception:
         pass
 

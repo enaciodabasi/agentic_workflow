@@ -20,3 +20,22 @@ Not kept, because they need the plugin's issue-tracker setup (`setup-matt-pocock
 Not kept, because they don't fit this work: TypeScript tooling, exercise scaffolding, the writing-* and teaching skills, and in-progress skills.
 
 To update: diff against a newer plugin release and re-apply the changes in the table.
+
+## Qt skills
+
+Copied from `TheQtCompanyRnD/agent-skills` v1.8.2 (commit `dce0295`, BSD-3-Clause, Copyright (c) 2026 The Qt Company Ltd.) on 2026-11-28.
+They live in `shared/skills/` and load through the `qt` pack in `profiles.toml`.
+Each skill folder keeps its upstream `LICENSE.txt`. The `platforms/` folders (Windsurf, Copilot) were dropped.
+
+| Skill | Changes |
+|---|---|
+| qt-cpp-review | Deep analysis runs inline in the main session, never in subagents. Large scopes are reviewed shard by shard, one after another. Agent-prompt instructions removed. Description shortened to <300 chars. |
+| qt-qml-review | Same as qt-cpp-review. Description shortened to <300 chars. |
+| qt-canvas2d, qt-qml, qt-qml-profiler | Description shortened to <300 chars to meet context budget. |
+| qt-cmake-project, qt-qml-test, qt-qml-test-run, qt-ui-design | none |
+
+Not kept: `cpp-review-agent` and `qml-review-agent`, because reviews run inline (parallel subagents crash this machine).
+Also not kept: `qt-cpp-docs` and `qt-qml-docs` (the `docs` pack covers them), and `qt-figma-token-extraction` and `qt-figma-component-generation` (they need the Figma MCP).
+Also not kept: the hosted Qt docs MCP server (`https://qt-docs-mcp.qt.io/mcp`), because it is a third-party service that is not approved. `qt-cmake-project` falls back to fetching doc.qt.io pages.
+
+To update: clone the repo again, copy the kept skills, and re-apply the two review-skill changes.

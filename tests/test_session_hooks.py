@@ -109,6 +109,17 @@ class StopMetrics(Env):
         self.run_hook(STOP, self.payload(r))
         self.assertEqual(self.records(), [])
 
+    def test_ac2_preserves_concurrent_records(self):
+        import fcntl
+        r = self.repo("agy")
+        self.metrics.mkdir()
+        p = self.metrics / "sessions.jsonl"
+        # Simulate an existing file and ensure flock writes update without truncating unhandled records
+        p.write_text('{"session": "claude-existing"}\n')
+        self.run_hook(STOP, self.payload(r, "conv-locked"))
+        recs = [json.loads(x)["session"] for x in p.read_text().splitlines()]
+        self.assertEqual(recs, ["claude-existing", "conv-locked"])
+
 
 class Report(Env):
     def test_ac3_record_without_agent_counts_as_claude(self):
