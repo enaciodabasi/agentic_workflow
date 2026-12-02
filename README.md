@@ -56,12 +56,18 @@ Requirements: `bash`, `git`, `jq`, `python3` (3.11 or newer). Optional: `gitleak
 |---|---|
 | `/design <feature>` | For larger features: writes `specs/<slug>/design.md` (EARS requirements R1..., architecture, interfaces, errors, test strategy, alternatives, task breakdown) and waits for your approval before any tasks |
 | `/new-task <request>` | Writes a validated task spec in `tasks/<id>-<slug>.md`: scope, `path:line` context, acceptance criteria, check command, model choice |
-| `/run-task <id>` | Runs the pipeline in a worktree: tester writes failing tests, then the writer, then the tests, then review. It escalates by rules and stops at `ready-for-human` |
+| `/run-task <id>` | Runs a task in a worktree up to `ready-for-human`, in the mode set by the task's `mode:` field (see below). It escalates by rules |
 | `/handoff` | Saves state into the task file before `/clear`. The next session is pointed at active tasks automatically |
 | `agent-profile show` / `sync` | Shows or applies the repo's skill packs. Runs automatically through the wrappers |
 | `~/.claude/scripts/agy-delegate.sh plan\|write -f <prompt>` | Delegates to agy, in the right repo, with bounded output and a full log in `~/.local/state/agy-delegate/` |
 
 You review and commit as usual. **Only you push and merge.**
+
+Task modes (`mode:` in the task file):
+- `lite` (default): the orchestrator writes failing tests, implements, runs the check command, and one `reviewer` subagent checks the diff. One subagent per round: faster and cheaper on quota.
+- `full`: a `tester` writes failing tests, a `writer` implements, and a `reviewer` checks; the orchestrator never reads source. Use it when the writer is agy (separate budget), the task comes from a design, or you leave it running. A task without `mode:` runs `full`.
+
+In both modes the orchestrator runs the check command itself (no subagent), and the simplify pass runs only on a budget violation or bloat findings from the reviewer.
 
 Model tiers: the orchestrator runs on Opus. Writers run on Sonnet, or Haiku when the spec is precise. The tester runs on Sonnet. The reviewer runs on Sonnet, and on Opus for risky diffs.
 
@@ -73,8 +79,8 @@ Model tiers: the orchestrator runs on Opus. Writers run on Sonnet, or Haiku when
 | Read guard (Claude) | Denies full reads or bare `cat` of text files over 400 lines (`AGENT_READ_MAX_LINES`). Search first, then read a range |
 | Rule-edit guard (Claude) | Asks before agents in other repos edit this workspace (mid-task edits invalidate the prompt cache) |
 | Spec check (Claude) | `writer` and `tester` subagents refuse to start without a valid task file. A linked design must be `approved` and cover the task's requirements |
-| Diff budget (`/run-task`) | `diff_budget.py` checks each task's diff against its `budget:` (files, net lines), Scope In, and `deps:`. Violations go back to the writer, then to the reviewer |
-| Anti-bloat pass (`/run-task`) | A `writer` in `mode: simplify` deletes what the criteria do not need before review. The reviewer treats deletable code or tests as findings |
+| Diff budget (`/run-task`) | `diff_budget.py` checks each task's diff against its `budget:` (files, net lines), Scope In, and `deps:`. Violations get one reduce pass (simplify in `full`), then go to the reviewer |
+| Anti-bloat pass (`/run-task`) | On a budget violation or bloat findings, a `writer` in `mode: simplify` deletes what the criteria do not need (in `lite`, the orchestrator does). The reviewer treats deletable code or tests as findings |
 | Auto-format (Claude) | Formats each edited file with the repo's own formatter config, if it has one |
 | Git `pre-commit` (everyone) | Runs the repo's own hook, then blocks `.env` files, likely secrets (`gitleaks` if installed), and unformatted files (only where the repo configures a formatter) |
 | Git `commit-msg` (everyone) | Requires Conventional Commits (`type(scope): subject`). Merge, revert and fixup messages pass |

@@ -38,6 +38,15 @@ The following high-priority issues were identified and resolved:
 - **File**: `Makefile`
 - **Fix**: `make check` (audit + tests), `make test`, `make audit` (`context_audit.py --quiet`, `build_agy_agents.py --check`), `make install`, `make report`. This repo's `CLAUDE.md` points agents to `make check`.
 
+### G. Lite Task Mode and Fewer Subagent Starts
+- **Files**: `claude/skills/run-task/SKILL.md`, `gemini/plugins/agentic-pipeline/skills/run-task/SKILL.md`, `shared/templates/task.md`, `shared/pipeline/new-task.md`, `shared/scripts/check_task.py`
+- **Issue**: A full run started up to 5 cold subagents per round (tester write, writer, tester run, simplify, reviewer). Each re-read the spec, code, and rules: slow, and heavy on quota. For tasks that fit one session, working directly on Opus was cheaper.
+- **Fix**:
+  - New task field `mode:`. `lite` (template default): the orchestrator writes tests (with the red check), implements, and one `reviewer` subagent checks the diff. `full`: the old subagent pipeline, for agy writers, design-derived tasks, and unattended runs. A task without the field runs `full`. `check_task.py` accepts only `lite` or `full`.
+  - The orchestrator runs the check command itself, with bounded output, in both modes. The tester no longer has a run-only step in the pipeline.
+  - The simplify pass runs only on a budget violation or bloat-only review findings, not on every diff over 30 lines.
+- **Measure**: compare tokens per task (`sessions.jsonl`) and wall time (task Log timestamps) across the next few lite and full runs.
+
 ---
 
 ## 2. Recommended Future Enhancements

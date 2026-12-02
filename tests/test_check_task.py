@@ -273,6 +273,16 @@ class ModelValueTests(unittest.TestCase):
                 self.assertEqual(check_task.problems(r.task(reviewer=v)), [])
                 r.close()
 
+    def test_mode_field(self):
+        for mode, ok in [("lite", True), ("full", True), ("fast", False)]:
+            with self.subTest(mode=mode):
+                r = Repo()
+                p = r.task()
+                p.write_text(p.read_text().replace("writer:", f"mode: {mode}\nwriter:", 1))
+                probs = joined(check_task.problems(p))
+                (self.assertNotIn if ok else self.assertIn)("mode", probs)
+                r.close()
+
     def test_ac1_invalid_writer(self):
         for w in ["gpt-4", "sonnet", "agy:", "agy-ultra", "claude-opus"]:
             with self.subTest(writer=w):

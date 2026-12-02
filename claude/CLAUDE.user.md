@@ -10,7 +10,7 @@ This section applies only during `/run-task`, or when working from a task file. 
 
 | Role | Who | Model tier |
 |---|---|---|
-| Orchestrator | Main session | Top tier (Opus). Plans, writes specs, decides. Does little hands-on work. |
+| Orchestrator | Main session | Top tier (Opus). Plans, writes specs, decides. Implements itself in `lite` mode, stays hands-off in `full`. |
 | Writer | `writer` subagent, or `agy` | Mid (Sonnet) by default. Cheap (Haiku) when the spec is precise and the change is mechanical. |
 | Tester | `tester` subagent | Mid. Writes tests from the spec, runs them, never fixes source. |
 | Reviewer | `reviewer` subagent | Mid by default. Top tier on `ESCALATE` or security-sensitive diffs. Read-only. |
@@ -19,7 +19,7 @@ This section applies only during `/run-task`, or when working from a task file. 
 Workflow commands (the full pipeline lives in the skills and loads only when used):
 - `/design <feature>`: for larger features, write a reviewed design (`specs/<slug>/design.md`, EARS requirements) that the human approves before any tasks.
 - `/new-task <request>`: write a validated spec in `tasks/`, with EARS acceptance criteria.
-- `/run-task <id>`: tests first, then writer, tests, review, escalation, up to `ready-for-human`.
+- `/run-task <id>`: up to `ready-for-human`. The task's `mode:` picks the flow: `lite` (default: you implement, one reviewer pass) or `full` (tester, writer, reviewer subagents; for agy, designs, unattended runs).
 - `/handoff`: save state into the task file before `/clear`. A new session is pointed at active tasks automatically.
 
 Rules:

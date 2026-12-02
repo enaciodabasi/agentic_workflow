@@ -168,6 +168,8 @@ def task_problems(path: Path) -> list[str]:
         out.append(f"budget '{fields['budget']}' must look like 'files<=3, lines<=+150'")
     if fields.get("deps") and not DEPS.match(fields["deps"]):
         out.append(f"deps '{fields['deps']}' must be 'none' or comma-separated package names")
+    if fields.get("mode") and fields["mode"] not in ("lite", "full"):
+        out.append(f"mode '{fields['mode']}' must be lite or full")
     if fields.get("writer") and not WRITER.match(fields["writer"]):
         out.append(f"writer '{fields['writer']}' must be claude-haiku, claude-sonnet, agy-flash, agy-pro, or agy:<model>")
     if fields.get("reviewer") and not REVIEWER.match(fields["reviewer"]):

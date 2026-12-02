@@ -7,7 +7,8 @@ A precise spec is what lets a cheap writer succeed on the first try. Spend effor
 3. Locate the relevant code without reading whole files: `rg -n`, LSP, returning `path:line`.
 4. Copy `/home/naci/projects/personal/agentic_workflow/shared/templates/task.md` to `tasks/<id>-<slug>.md` and fill every field:
    - `branch: task/<id>-<slug>`, `worktree: ../wt/<repo-name>-<id>`, `base:` the current default branch.
-   - `writer:` and `reviewer:`: see the model rules in the skill that pointed you here.
+   - `mode:` `lite` (the orchestrator implements, one reviewer pass) by default. `full` (tester and writer subagents) when the writer is agy, the task comes from a design, or the user wants to leave it running.
+   - `writer:` (used only in `full`) and `reviewer:`: see the model rules in the skill that pointed you here.
    - **Scope / In**: exact files or dirs. **Out**: nearby things that must not change. **Reuse**: existing helpers or patterns to use (`path:line`), or `none` after you have searched.
    - **budget**: size it to the change, tests included, e.g. a one-function fix `files<=2, lines<=+40`. A tight budget is the main defense against bloat. **deps**: `none` unless the user approved a package.
    - **Context**: `path:line` pointers and one existing example to follow. No pasted code.
