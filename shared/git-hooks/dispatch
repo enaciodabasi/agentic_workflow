@@ -3,7 +3,8 @@
 # Every hook name in this folder is a symlink to this script.
 #
 # 1. Runs the repo's own hook (.git/hooks/<name>) first, because a global hooksPath disables it otherwise.
-# 2. Then runs the workspace checks for pre-commit and commit-msg.
+# 2. Then runs the workspace checks for pre-commit and commit-msg, and refreshes the ctags index after
+#    checkout, merge, and rewrite.
 #
 # Repos that set their own core.hooksPath (husky, pre-commit) override this, and these checks don't run there.
 # Humans can bypass with --no-verify. Agents are blocked from doing that by the PreToolUse guard.
@@ -70,6 +71,12 @@ case "$name" in
       echo "commit-msg: got: $first"
       exit 1
     fi
+    ;;
+
+  post-checkout|post-merge|post-rewrite)
+    # Refresh an existing ctags index in the background so the first lookup after a branch
+    # switch is fast. Repos without an index stay untouched.
+    if command -v ctags-index >/dev/null; then ctags-index --if-exists --bg >/dev/null 2>&1 || true; fi
     ;;
 esac
 exit 0

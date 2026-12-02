@@ -96,6 +96,12 @@ add_hook SessionEnd   ""                                        "$C/hooks/sessio
 # ---------- Per-repo skill packs (agent-profile) ----------
 mkdir -p "$HOME/.local/bin"
 link "$W/shared/scripts/agent_profile.py" "$HOME/.local/bin/agent-profile" "$CB"
+# ctags symbol lookup for every agent (the ctags pack's skill calls these).
+CT="$W/plugins/universal-ctags-plugin/scripts"
+chmod +x "$CT/ctags-index" "$CT/ctags-find"
+link "$CT/ctags-index" "$HOME/.local/bin/ctags-index" "$CB"
+link "$CT/ctags-find"  "$HOME/.local/bin/ctags-find"  "$CB"
+command -v readtags >/dev/null || echo "WARNING: universal-ctags not installed; ctags-find will not work (apt install universal-ctags)."
 src_line="[ -f \"$W/shared/shell/agent-wrappers.sh\" ] && . \"$W/shared/shell/agent-wrappers.sh\"  # agentic_workflow"
 if ! grep -qF "$W/shared/shell/agent-wrappers.sh" "$HOME/.bashrc" 2>/dev/null; then
   printf '\n%s\n' "$src_line" >> "$HOME/.bashrc"

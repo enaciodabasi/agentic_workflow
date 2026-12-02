@@ -139,6 +139,52 @@ class Report(Env):
         self.assertIn("## Claude tokens by model", text)
         self.assertIn("claude-opus-9", text)
 
+    def test_waits_for_writer_lock(self):
+        import fcntl
+        import time
+        self.metrics.mkdir()
+        p = self.metrics / "sessions.jsonl"
+        p.write_text("")
+        env = dict(os.environ, AGENT_METRICS_DIR=str(self.metrics))
+        with open(p, "a") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            proc = subprocess.Popen([sys.executable, str(REPORT), "--out", str(self.tmp / "out")],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env)
+            self.addCleanup(proc.kill)
+            time.sleep(1)
+            self.assertIsNone(proc.poll(), "report read sessions.jsonl while a writer held the lock")
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        _, err = proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 0, err)
+
+
+class LookupMetrics(unittest.TestCase):
+    """session_end_metrics.py counts ctags-find against grep calls; the report shows the split."""
+
+    def test_counts_lookups_once_and_reports_share(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        t = Path(tmp.name)
+        usage = {"input_tokens": 1, "output_tokens": 1}
+
+        def line(mid, tid, name, inp):
+            return json.dumps({"type": "assistant", "message": {"id": mid, "model": "claude-x", "usage": usage,
+                               "content": [{"type": "tool_use", "id": tid, "name": name, "input": inp}]}})
+        rows = [line("m1", "t1", "Bash", {"command": "ctags-find -k class Foo"}),
+                line("m1", "t2", "Grep", {"pattern": "Foo"}),
+                line("m2", "t3", "Bash", {"command": "cd src && rg -n Foo"}),
+                line("m2", "t3", "Bash", {"command": "cd src && rg -n Foo"}),  # repeated block line
+                line("m3", "t4", "Bash", {"command": "ls"})]
+        (t / "tr.jsonl").write_text("\n".join(rows) + "\n")
+        env = {**os.environ, "AGENT_METRICS_DIR": str(t / "m")}
+        hook = W / "claude" / "hooks" / "session_end_metrics.py"
+        subprocess.run([sys.executable, str(hook)], input=json.dumps(
+            {"transcript_path": str(t / "tr.jsonl"), "cwd": tmp.name, "session_id": "s1"}), text=True, env=env, check=True)
+        rec = json.loads((t / "m" / "sessions.jsonl").read_text())
+        self.assertEqual(rec["lookups"], {"ctags_find": 1, "grep_tool": 1, "grep_bash": 1})
+        out = subprocess.run([sys.executable, str(REPORT), "--out", str(t / "out")], env=env,
+                             capture_output=True, text=True, check=True).stdout.strip()
+        self.assertIn(f"| {t.name} | 1 | 1 | 1 | 33% |", Path(out).read_text())
 
 if __name__ == "__main__":
     unittest.main()

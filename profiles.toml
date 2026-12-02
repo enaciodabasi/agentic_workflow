@@ -33,6 +33,12 @@ detect = ["*.qml", "qmldir", "*.pro", "*.pri", "*.ui", "*.qrc"]
 claude = ["qt-cmake-project", "qt-cpp-review", "qt-qml", "qt-qml-review", "qt-qml-test", "qt-qml-test-run", "qt-qml-profiler", "qt-ui-design", "qt-canvas2d"]
 agy = ["qt-cmake-project", "qt-cpp-review", "qt-qml", "qt-qml-review", "qt-qml-test", "qt-qml-test-run", "qt-qml-profiler", "qt-ui-design", "qt-canvas2d"]
 
+# Symbol lookup (ctags-find) for any repo with source code.
+[packs.ctags]
+detect = ["*.c", "*.h", "*.cc", "*.cpp", "*.cxx", "*.hpp", "*.hh", "*.py", "*.rs", "*.go", "*.java", "*.kt", "*.ts", "*.tsx", "*.js", "*.jsx", "*.rb", "*.php", "*.cs", "*.swift", "*.lua", "*.qml"]
+claude = ["ctags"]
+agy = ["ctags"]
+
 # Explicit only (no detect): add it to a repo with `add = ["docs"]`.
 [packs.docs]
 claude = ["code-documenter"]

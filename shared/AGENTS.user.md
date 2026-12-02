@@ -11,7 +11,7 @@ Quality is never traded for tokens. When the two conflict, pay the tokens and sa
 
 ## Token discipline
 
-- Search before reading. Use `rg`/`grep`/`find`, or symbol tools, to locate code. Then read only the needed line range.
+- Search before reading. To find where a symbol is defined or used, run `ctags-find Name` first (`-r` for usages, `-f file` to outline a file). Use `rg`/`grep`/`find` for text. Then read only the needed line range.
 - Never read a whole large file, lockfile, generated file, build output, or log. Use `head`, `tail`, `rg -n`, or `sed -n 'A,Bp'`.
 - Do not re-read a file you just wrote or edited. Do not re-derive facts already established in the session.
 - Bound command output: add `| head`, `| tail -n 50`, `--quiet`, or redirect to a file and grep it.

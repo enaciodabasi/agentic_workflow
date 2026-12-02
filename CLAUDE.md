@@ -18,6 +18,7 @@ This repo is the source of truth for my agent setup. The global rules already lo
 - `docs/`: strategy (`PATHS.md`), weekly `metrics/`, and `vendor.md` (third-party skills, their origin and changes).
 
 ## Editing rules
+- Before committing, run `make check` (context audit, agy agent drift check, full test suite).
 - A change here takes effect in every repo at the next session. Keep always-loaded files short.
 - Put a rule in `shared/AGENTS.user.md` unless it only makes sense for one agent.
 - Never name a rules file `CLAUDE.md`, `GEMINI.md`, or `AGENTS.md` inside a subfolder here. Agents would load it twice as a nested rules file.

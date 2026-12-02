@@ -7,6 +7,7 @@ Writes <out>/<ISO-year>-W<week>.md for the week of the period's last day, and pr
 Token counts only: no prices, because subscription use is not billed per token.
 """
 import argparse
+import fcntl
 import json
 import os
 from collections import defaultdict
@@ -23,7 +24,11 @@ def load(name, since):
     p = METRICS / name
     if not p.exists():
         return out
-    for line in p.read_text(encoding="utf-8").splitlines():
+    # Shared lock: the metrics hooks rewrite sessions.jsonl in place under LOCK_EX.
+    with open(p, encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_SH)
+        text = fh.read()
+    for line in text.splitlines():
         try:
             r = json.loads(line)
             if datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%S%z") >= since:
@@ -98,6 +103,17 @@ def main():
         lines += ["", "## agy runs", "",
                   f"- Runs: {len(runs)} ({', '.join(f'{m}: {n}' for m, n in modes.items())}), total {mins:.0f} min.",
                   f"- Failed or refused: {len(fails)}" + (f" (logs: {', '.join(r.get('log', '?') for r in fails[:5])})" if fails else "")]
+    # Symbol lookups (session_end_metrics.py): is the ctags index used, or do agents still grep?
+    looks = defaultdict(lambda: defaultdict(int))
+    for r in sessions.values():
+        for kind, n in (r.get("lookups") or {}).items():
+            looks[r.get("repo")][kind] += n
+    if looks:
+        lines += ["", "## Symbol lookup", "", "| Repo | ctags-find | Grep tool | grep/rg in Bash | ctags share |", "|---|---|---|---|---|"]
+        for repo_name, v in sorted(looks.items(), key=lambda x: -sum(x[1].values())):
+            total = sum(v.values())
+            lines.append(f"| {repo_name} | {v['ctags_find']} | {v['grep_tool']} | {v['grep_bash']} | {v['ctags_find'] / total:.0%} |")
+        lines.append("- Grep counts include text searches that ctags cannot answer. Watch the trend, not the level.")
     # Diff size per task (diff_budget.py): keep the latest record per repo and task.
     diffs = {}
     for r in load("diffs.jsonl", since):

@@ -39,6 +39,7 @@ Subagents must not commit. The orchestrator commits after each step when `.git` 
 After every step, append one line to the task's **Log**: `<date> <step> <agent>/<model> -> <result>`. The log is the handoff: if context is compacted or cleared, the next session resumes from it.
 
 1. **Tests first** (skip for pure refactors with existing coverage): run the `tester` with phase `write`. Set status `tests`.
+   - **Red check**: read the tester's `red check` line. If it is not `ok`, send the listed tests back to the tester once. If it is still not `ok`, set status `blocked` and report to the user: a test that passes before the change tests nothing, or the behavior already exists and the spec needs a look.
 2. **Implement**: set status `writing`. Run the writer named in the task's `writer:` field.
 3. **Run tests**: run the `tester` with phase `run`.
 4. **Budget check**: `python3 /home/naci/projects/personal/agentic_workflow/shared/scripts/diff_budget.py <task>`. Keep its output for the reviewer.

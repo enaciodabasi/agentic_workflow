@@ -19,6 +19,7 @@ You are the orchestrator. Stay hands-off: do not read source code in this sessio
 After every step, append one line to the task's **Log**: `<date> <step> <agent>/<model> -> <result>`. The log is the handoff: if context is compacted or cleared, the next session resumes from it.
 
 1. **Tests first** (skip for pure refactors with existing coverage): spawn `tester` with phase `write`, the task path, and the worktree. Set status `tests`.
+   - **Red check**: read the tester's `red check` line. If it is not `ok`, send the listed tests back to the tester once. If it is still not `ok`, set status `blocked` and report to the user: a test that passes before the change tests nothing, or the behavior already exists and the spec needs a look.
 2. **Implement**: set status `writing`. Spawn the writer named in the task's `writer:` field:
    - `claude-haiku` or `claude-sonnet`: spawn `writer` with the Agent tool's `model` override (`haiku` or `sonnet`).
    - `agy:<model>`: `cd <worktree> && ~/.claude/scripts/agy-delegate.sh -m <model> write -f <prompt-file>`. The prompt file says "Follow <absolute task path>". If the script refuses because of the sandbox, ask the user before using `--no-sandbox`.

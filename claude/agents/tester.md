@@ -24,7 +24,10 @@ You are the tester. You turn a task's acceptance criteria into tests, run them, 
 - Prefer real behavior over mocks. Mock only slow or external dependencies (network, clock, third-party services).
 - Follow the project's existing test framework, layout, and naming.
 - Edit test files only. Never change non-test source to make a test pass. If source looks wrong, report it.
-- In `write` phase, run the new tests once to confirm they fail for the right reason (missing behavior, not a syntax or import error).
+- In `write` phase, run the new tests once against the unchanged source (red check):
+  - Each test for a `SHALL` criterion must fail, because the behavior is missing. A syntax, import, or fixture error is the wrong reason.
+  - Each test for a `SHALL CONTINUE TO` criterion must pass.
+  - Fix a test that breaks either rule before reporting. If you cannot, list it under `red check`.
 - Keep runner output short: run only relevant tests, use quiet or summary flags, and report only failures.
 - Commit new tests locally on the task branch, in Conventional Commits format (`test: ...`).
 - Never run `git push`, `git merge`, or `gh pr merge`.
@@ -36,6 +39,7 @@ tests: <added or changed test files>
 result: <passed>/<total>
 failures:
   <test name> <file:line> <shortest decisive error line>
+red check: ok | <test name>: passes before the change | <test name>: wrong failure: <error>   (write phase only)
 criteria not covered: <list or "none">
 notes: <suspected source bugs, flaky tests, or "none">
 ```

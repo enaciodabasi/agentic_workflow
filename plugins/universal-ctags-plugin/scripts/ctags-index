@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Keep a Universal Ctags index of the current git repo (or worktree) up to date.
+#
+# Usage: ctags-index [--full] [--bg] [--try] [--if-exists] [--path] [-C DIR]
+#   (no flag)    Make the index fresh: build it if missing, else re-tag only what changed.
+#   --full       Rebuild from scratch.
+#   --bg         Run detached and return at once.
+#   --try        Exit 3 at once if another indexer holds the lock, instead of waiting.
+#   --if-exists  Do nothing unless this repo already has an index (used by git hooks).
+#   --path       Print the tags file path and exit.
+#   -C DIR       Run in DIR instead of the current directory.
+#
+# The index lives in the worktree's own git dir ($(git rev-parse --absolute-git-dir)/ctags/tags),
+# so git status never shows it and every worktree has its own. The ctags/ subfolder keeps it
+# apart from .git/tags, which editor plugins and other ctags hooks write with other options.
+#
+# Freshness without agent hooks: the script remembers the HEAD it indexed and the files that
+# were dirty then. On the next call it re-tags:
+#   - files changed between the old and the new HEAD (commit, checkout, merge, rebase, reset),
+#   - dirty, staged, or untracked files modified since the last run,
+#   - files that were dirty last time and are not now (reverted, stashed).
+# Writes go to a temp file that is renamed over the index, under a lock, so readers never see
+# a partial file.
+set -euo pipefail
+
+FULL=0 BG=0 TRY=0 IF_EXISTS=0 PRINT_PATH=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --full) FULL=1 ;;
+    --bg) BG=1 ;;
+    --try) TRY=1 ;;
+    --if-exists) IF_EXISTS=1 ;;
+    --path) PRINT_PATH=1 ;;
+    -C) cd "$2"; shift ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "ctags-index: unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+# Unquoted paths: by default git escapes non-ASCII names ("\303\244.c"), which ctags cannot open.
+git() { command git -c core.quotePath=false "$@"; }
+
+top="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "ctags-index: not inside a git repository" >&2; exit 2; }
+gd="$(git rev-parse --absolute-git-dir)"
+D="$gd/ctags"
+TAGS="$D/tags"
+STATE_HEAD="$D/head"
+STATE_DIRTY="$D/dirty"
+
+if [ "$PRINT_PATH" = 1 ]; then echo "$TAGS"; exit 0; fi
+# Older versions kept the index at .git/tags with a tags.head file beside it. Remove only that set.
+if [ -f "$gd/tags.head" ]; then rm -f "$gd/tags" "$gd/tags.head" "$gd/tags.dirty" "$gd/tags.lock"; fi
+if [ "$IF_EXISTS" = 1 ] && [ ! -f "$TAGS" ]; then exit 0; fi
+command -v ctags >/dev/null || { echo "ctags-index: universal-ctags is not installed" >&2; exit 2; }
+
+if [ "$BG" = 1 ]; then
+  args=(-C "$top")
+  [ "$FULL" = 1 ] && args+=(--full)
+  nohup setsid "$0" "${args[@]}" >/dev/null 2>&1 &
+  exit 0
+fi
+
+cd "$top"
+mkdir -p "$D"
+# Same options for full and partial runs. Paths stay relative to the repo root.
+CTAGS=(ctags --tag-relative=no --fields=+nKS --fields=-k --extras=+q --c++-kinds=+p --sort=no)
+
+exec 9>"$D/lock"
+if [ "$TRY" = 1 ]; then
+  flock -n 9 || exit 3
+else
+  flock -w 300 9 || { echo "ctags-index: timed out waiting for another indexer" >&2; exit 1; }
+fi
+
+head_now="$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)"
+# Unstaged edits, untracked files, and staged changes (git rm, git add of a new file).
+dirty_now="$({ git ls-files -m -o --exclude-standard; git diff --cached --name-only --no-renames; } | LC_ALL=C sort -u)"
+
+save_state() {
+  printf '%s\n' "$head_now" > "$STATE_HEAD"
+  printf '%s\n' "$dirty_now" > "$STATE_DIRTY"
+}
+
+# Tag the files listed on stdin. Output: tag lines in byte order, no pseudo-tags.
+tag_files() {
+  { "${CTAGS[@]}" -L - -f - 2>/dev/null || true; } | awk '!/^!_/' | LC_ALL=C sort -u
+}
+
+# Write sorted tag lines from stdin as the index, atomically. Byte order lets readtags binary-search.
+write_index() {
+  local tmp
+  tmp="$(mktemp "$D/tags.tmp.XXXXXX")"
+  {
+    printf '!_TAG_FILE_FORMAT\t2\t/extended format/\n'
+    printf '!_TAG_FILE_SORTED\t1\t/0=unsorted, 1=sorted, 2=foldcase/\n'
+    cat
+  } > "$tmp"
+  mv -f "$tmp" "$TAGS"
+}
+
+full_build() {
+  git ls-files -co --exclude-standard | tag_files | write_index
+  save_state
+}
+
+if [ "$FULL" = 1 ] || [ ! -f "$TAGS" ] || [ ! -f "$STATE_HEAD" ]; then
+  full_build
+  exit 0
+fi
+
+head_old="$(cat "$STATE_HEAD")"
+changed="$(
+  {
+    if [ "$head_old" != "$head_now" ]; then
+      if [ "$head_old" = none ] || [ "$head_now" = none ] \
+         || ! git diff --name-only --no-renames "$head_old" "$head_now" 2>/dev/null; then
+        echo "__FULL__"
+      fi
+    fi
+    # Dirty or untracked files edited since the last run.
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      if [ ! -e "$f" ] || [ "$f" -nt "$TAGS" ]; then printf '%s\n' "$f"; fi
+    done <<< "$dirty_now"
+    # Dirty last time, clean now: reverted or stashed, so the disk content changed back.
+    if [ -f "$STATE_DIRTY" ]; then LC_ALL=C comm -23 "$STATE_DIRTY" <(printf '%s\n' "$dirty_now"); fi
+  } | sed '/^$/d' | LC_ALL=C sort -u
+)"
+
+if [ -z "$changed" ]; then
+  save_state
+  exit 0
+fi
+n="$(printf '%s\n' "$changed" | wc -l)"
+if printf '%s\n' "$changed" | grep -qx '__FULL__' || [ "$n" -gt 2000 ]; then
+  full_build
+  exit 0
+fi
+
+# Drop every tag of the changed files, re-tag those that still exist, and merge the two sorted
+# streams. A merge is linear in the index size; re-sorting the whole index is not.
+existing="$(while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done <<< "$changed")"
+LC_ALL=C sort -m -u \
+  <(awk -F'\t' 'NR == FNR { drop[$0] = 1; next } !/^!_/ && !($2 in drop)' <(printf '%s\n' "$changed") "$TAGS") \
+  <(if [ -n "$existing" ]; then printf '%s\n' "$existing" | tag_files; fi) \
+  | write_index
+save_state

@@ -5,6 +5,7 @@ Log: ~/.local/state/agent-metrics/sessions.jsonl (override with AGENT_METRICS_DI
 Sums usage per model over the main transcript and its subagent transcripts, deduped by message id
 (Claude Code writes one transcript line per content block, each repeating the message's usage).
 A resumed session logs again with cumulative totals. The report keeps the last record per session.
+Also counts symbol-lookup tool calls (ctags-find against grep), to show whether agents use the index.
 """
 import fcntl
 import json
@@ -17,21 +18,43 @@ from collections import defaultdict
 from pathlib import Path
 
 FIELDS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+GREP_CMD = re.compile(r"(^|[|;&(\s])(rg|grep|egrep|git\s+grep)\s")
+
+
+def lookup_kind(name, inp):
+    """Classify one tool call as a symbol-lookup kind, or None."""
+    if name == "Grep":
+        return "grep_tool"
+    if name == "Bash":
+        cmd = (inp or {}).get("command") or ""
+        if "ctags-find" in cmd:
+            return "ctags_find"
+        if GREP_CMD.search(cmd):
+            return "grep_bash"
+    return None
 
 
 def usage(paths):
     seen, per_model = set(), defaultdict(lambda: dict.fromkeys(FIELDS, 0))
+    tools_seen, lookups = set(), defaultdict(int)
     for p in paths:
         try:
             with open(p, encoding="utf-8", errors="replace") as fh:
                 for line in fh:
-                    if '"usage"' not in line:
+                    if '"usage"' not in line and '"tool_use"' not in line:
                         continue
                     try:
                         rec = json.loads(line)
                     except ValueError:
                         continue
                     msg = rec.get("message") or {}
+                    # One transcript line per content block, so tool calls are deduped by their own id.
+                    for b in msg.get("content") if isinstance(msg.get("content"), list) else []:
+                        if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") not in tools_seen:
+                            tools_seen.add(b.get("id"))
+                            kind = lookup_kind(b.get("name"), b.get("input"))
+                            if kind:
+                                lookups[kind] += 1
                     mid, u = msg.get("id"), msg.get("usage")
                     if not u or not mid or mid in seen:
                         continue
@@ -41,7 +64,7 @@ def usage(paths):
                         m[k] += int(u.get(k) or 0)
         except OSError:
             pass
-    return dict(per_model), len(seen)
+    return dict(per_model), len(seen), dict(lookups)
 
 
 def main() -> None:
@@ -52,7 +75,7 @@ def main() -> None:
             return
         t = Path(transcript)
         paths = [t] + sorted(t.with_suffix("").glob("subagents/*.jsonl"))
-        models, messages = usage(paths)
+        models, messages, lookups = usage(paths)
         if not messages:
             return
         cwd = data.get("cwd") or "."
@@ -70,6 +93,8 @@ def main() -> None:
             "messages": messages,
             "models": models,
         }
+        if lookups:
+            rec["lookups"] = lookups
         out = Path(os.environ.get("AGENT_METRICS_DIR", Path.home() / ".local/state/agent-metrics"))
         out.mkdir(parents=True, exist_ok=True)
         path = out / "sessions.jsonl"

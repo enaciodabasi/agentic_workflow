@@ -17,6 +17,7 @@ The following high-priority issues were identified and resolved:
 - **Files**: `shared/hooks/agy_stop_metrics.py`, `claude/hooks/session_end_metrics.py`
 - **Issue**: `session_end_metrics.py` appended to `sessions.jsonl`, while `agy_stop_metrics.py` performed an atomic file replacement (`os.replace(tmp, path)`). Concurrent session completions could overwrite and lose Claude/agy metric entries.
 - **Fix**: Implemented `fcntl.flock(fh, fcntl.LOCK_EX)` across both hooks and switched `agy_stop_metrics.py` to in-place rewrite with `seek(0)` and `truncate(0)` on the existing inode. Added regression tests in `tests/test_session_hooks.py`.
+- **Follow-up**: `metrics_report.py` read `sessions.jsonl` without the lock, so it could read a half-rewritten file. `load()` now takes `LOCK_SH`. Test: `Report.test_waits_for_writer_lock`.
 
 ### C. Context Token Discipline: Description Lengths
 - **Files**: `gemini/skills/code-reviewer/SKILL.md`, `shared/skills/{rust-engineer, cpp-pro, code-documenter, qt-*}/SKILL.md`
@@ -28,58 +29,39 @@ The following high-priority issues were identified and resolved:
 - **Issue**: Omission of explicit `Model` arguments in `invoke_subagent` calls caused agy to default to `inherit`, executing cheap subagents on expensive top-tier parent models (Carbon/Hydrogen High).
 - **Fix**: Updated `run-task/SKILL.md` to explicitly specify `Model` (`"flash"`, `"pro"`, `"inherit"`). Added support for `AGY_FLASH_MODEL` and `AGY_PRO_MODEL` environment variable overrides in `build_agy_agents.py`.
 
+### E. Red-Green Check in Tests-First
+- **Files**: `claude/agents/tester.md` (agy copy regenerated), `claude/skills/run-task/SKILL.md`, `gemini/plugins/agentic-pipeline/skills/run-task/SKILL.md`
+- **Issue**: Tests written before the writer could pass against unchanged source (vacuous or over-mocked), or fail for the wrong reason (import or syntax error).
+- **Fix**: In `write` phase the tester runs the new tests against the unchanged source. `SHALL` tests must fail because the behavior is missing. `SHALL CONTINUE TO` tests must pass, which covers refactors without a separate flag. The tester reports a `red check` line. `run-task` step 1 sends failures back once, then sets `blocked`.
+
+### F. Workspace Makefile
+- **File**: `Makefile`
+- **Fix**: `make check` (audit + tests), `make test`, `make audit` (`context_audit.py --quiet`, `build_agy_agents.py --check`), `make install`, `make report`. This repo's `CLAUDE.md` points agents to `make check`.
+
 ---
 
 ## 2. Recommended Future Enhancements
 
-The following features reflect practices widely used by experienced software engineers and agentic system designers:
+In priority order.
 
-### A. Strict "Red-Green" Verification in Agentic TDD
-- **Current State**: Step 1 in `run-task` runs the `tester` subagent to write tests from EARS acceptance criteria, followed by `writer` implementing code.
-- **Gap**: AI agents occasionally write vacuous or over-mocked tests that pass immediately against unmodified source code.
+### A. Automated Evaluation Harness (`evals/`)
+- **Gap**: Rule, prompt, and model-tier changes are judged by manual runs. There is no way to tell whether a change (such as the `ctags-find` rule) helped.
 - **Recommendation**:
-  - In `run-task` Step 1, run the newly generated tests immediately against the clean base.
-  - Fail the step if any test passes before the writer touches code ("Red" phase violation).
-  - Proceed to `writing` only once tests are confirmed to fail for the expected reasons.
+  - Start with 3 small, deterministic tasks (bug fix, refactor, feature with a strict spec).
+  - Run candidates headlessly through `claude-delegate.sh` or `agy-delegate.sh`.
+  - Take tokens and turns from `sessions.jsonl`, which already exists. Add pass rate.
+  - Run on demand only, not on a timer: every run costs real tokens.
 
-### B. Unified CLI Tool: `agent-task`
-- **Current State**: Engineers and orchestrators interact through separate Python scripts (`check_task.py`, `diff_budget.py`, `metrics_report.py`) and manual frontmatter editing.
-- **Recommendation**: Create a single command-line tool `agent-task` (installed to `~/.local/bin/agent-task` via `install.sh`):
-  - `agent-task status`: Lists active tasks across repo worktrees with their current states.
-  - `agent-task check <task>`: Validates task or design specs against schema and EARS requirements.
-  - `agent-task budget <task>`: Calculates diff stats against merge-base and reports budget violations.
-  - `agent-task log <task> <step> <result>`: Appends structured entries to the task's `## Log`.
-  - `agent-task review <task>`: Human gatekeeper tool displaying acceptance criteria alongside `git diff`.
+### B. Context-Use Watchdog
+- **Gap**: State is lost when a session compacts before `/handoff`.
+- **Recommendation**: A `PreCompact` hook cannot make the model run `/handoff`, and it fires too late. Use a `UserPromptSubmit` hook that reads context use from the transcript and, past about 70%, injects "run /handoff now".
 
-### C. Workspace Makefile / Taskfile
-- **Current State**: Running checks requires remembering exact discovery flags and scripts.
-- **Recommendation**: Add a top-level `Makefile` with standard targets:
-  - `make test`: Runs `python3 -m unittest discover -s tests`.
-  - `make audit`: Runs `context_audit.py` and `build_agy_agents.py --check`.
-  - `make sync`: Runs `agent-profile sync`.
-  - `make check`: Runs audit + full test suite.
-  - `make install`: Runs `install.sh`.
+### C. Symbol and Structural Search
+- **Done**: `ctags-find` (pack `ctags`) plus a rule line in `shared/AGENTS.user.md`. Adoption shows in the weekly report's "Symbol lookup" table.
+- **Backlog**: `ast-grep` as an opt-in pack for refactor-heavy repos: multi-file rewrites and structural usage queries only, preview without `-U` first. Track it like ctags (call count, Edit calls per session). Not installed: `/usr/bin/sg` is shadow-utils, not ast-grep.
 
-### D. Semantic AST & Symbol Indexing (`tags` / `ast-grep`)
-- **Current State**: Global rules enforce text searches (`rg`, `grep`) before reading files. On large codebases, text grep produces noise from comments, tests, and documentation.
-- **Recommendation**:
-  - Provide a lightweight symbol search skill (`find-def <symbol>`, `find-refs <symbol>`) powered by `ctags`, `tree-sitter`, or `ast-grep`.
-  - Reduces exploratory prompt tokens by 50–70% during writer and reviewer passes.
+### D. Task Status Across Worktrees
+- **Recommendation**: The useful part of the proposed `agent-task` CLI is `status`: list active tasks across worktrees with their state. Build it as one small script or a `make status` target. A full CLI over scripts that already work is not worth the upkeep.
 
-### E. Pre-Compaction State Watchdog
-- **Current State**: `session_start.py` notifies the agent when a session has already been compacted.
-- **Recommendation**:
-  - Implement a pre-compaction hook or token-budget watchdog that triggers `/handoff` right before context limits are reached.
-  - Guarantees failed attempts, architecture decisions, and current worktree status are serialized to `HANDOFF.md` before transient conversation history is summarized away.
-
-### F. Automated Evaluation Harness (`evals/`)
-- **Current State**: Changes to prompt templates, rules, and model tiers are tested with manual runs.
-- **Recommendation**:
-  - Introduce an `evals/` test battery with 3–5 small, deterministic programming challenges (e.g., bug fix, refactoring, feature with strict spec).
-  - Add an automated harness (`evals/run_eval.py`) that runs candidate configurations headlessly via `claude-delegate.sh` or `agy-delegate.sh`.
-  - Track metrics: task pass rate, net cost, total input/output tokens, and turn count.
-
-### G. Parallel Task Execution for Independent DAG Tasks
-- **Current State**: Design breakdowns identify dependencies (`T2: <title> depends on: T1`), but execution is serial.
-- **Recommendation**:
-  - For independent tasks (`<depends on: none>`), allow orchestrators or an automation runner to spin up parallel worktrees (`../wt/<task-id>`) and dispatch writers concurrently, merging cleanly back into the task integration branch.
+### Dropped
+- **Parallel task execution**: conflicts with the hard limit of one subagent at a time (parallel runs crash the machine). Independent tasks still get their own worktrees, run serially.
