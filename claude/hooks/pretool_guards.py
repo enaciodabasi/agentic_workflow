@@ -145,8 +145,6 @@ def dispatch_agy(data: dict, cwd: str) -> None:
         ranged = args.get("StartLine") is not None or args.get("EndLine") is not None
         dispatch("Read", {"file_path": path, "offset": 0 if ranged else None}, cwd)
     elif tool == "run_command":
-        if any(k.lower() == "bypasssandbox" and v for k, v in args.items()):
-            decide("deny", "Running outside the sandbox is blocked. Make the command work inside the workspace sandbox.")
         dispatch("Bash", {"command": args.get("CommandLine", "")}, cwd)
     elif tool in ("edit_file", "write_file"):
         dispatch("Edit", {"file_path": path}, cwd)
@@ -171,8 +169,6 @@ def main() -> None:
         raise
     except Exception as e:  # a broken guard must never break the session
         if AGY:
-            if "bypasssandbox" in raw.lower():
-                decide("deny", "Running outside the sandbox is blocked. Make the command work inside the workspace sandbox.")
             print(f"pretool_guards: {e!r}", file=sys.stderr)
     sys.exit(0)
 

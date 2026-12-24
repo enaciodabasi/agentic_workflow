@@ -26,7 +26,7 @@ Verified facts (probe on 2026-11-27, agy CLI as installed):
 - R6: THE SYSTEM SHALL provide plugin skills `design`, `new-task`, `run-task`, and `handoff` for agy that produce and consume the same `specs/` and `tasks/` files as the Claude skills.
 - R7: WHILE agy orchestrates `/run-task` THE SYSTEM SHALL run the tester, writer, and reviewer as agy subagents through `invoke_subagent` with the worktree named in the task, and SHALL run a writer or reviewer through Claude (`claude-delegate.sh`) only when the task's `writer:` or `reviewer:` field names a Claude model.
 - R8: THE SYSTEM SHALL accept task `writer:` values `agy-flash`, `agy-pro`, `claude-haiku`, `claude-sonnet`, and `agy:<model>`, and `reviewer:` values `sonnet`, `opus`, `agy-flash`, `agy-pro`.
-- R18: WHEN the agy `new-task` skill creates a task THE SYSTEM SHALL default `writer:` to `agy-flash` and `reviewer:` to `agy-pro`, and SHALL use Claude values only when the user asks for Claude.
+- R18: WHEN the agy `new-task` skill creates a task THE SYSTEM SHALL default `writer:` to `agy-flash` and `reviewer:` to `agy-flash`, and SHALL use Claude values only when the user asks for Claude.
 - R9: IF agy calls `invoke_subagent` with `TypeName` `writer` or `tester` and that entry's `Prompt` names no task file passing `check_task.py` THEN THE SYSTEM SHALL deny the call with a reason.
 - R10: IF an agy agent reads a text file over 400 lines in full, or edits a global rule file, THEN THE SYSTEM SHALL apply the same decision `claude/hooks/pretool_guards.py` applies for Claude.
 - R11: WHEN an agy conversation starts in a repo whose orchestrator is `agy` THE SYSTEM SHALL inject the active task list, as `claude/hooks/session_start.py` does for Claude.

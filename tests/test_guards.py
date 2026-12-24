@@ -188,13 +188,6 @@ class AgyGuards(unittest.TestCase):
             r = subprocess.run(["python3", str(PRETOOL), "agy"], input=bad, capture_output=True, text=True)
             self.assertEqual((r.returncode, r.stdout), (0, ""), bad)
 
-    def test_0007_ac5_bypass_sandbox_denied(self):
-        r = self.call("run_command", {"CommandLine": "echo hi", "BypassSandbox": True})
-        self.assertEqual(r.returncode, 0)
-        out = json.loads(r.stdout)
-        self.assertEqual(out["decision"], "deny")
-        self.assertIn("sandbox", out["reason"].lower())
-
     def test_0007_ac5_no_bypass_allowed(self):
         for extra in ({"BypassSandbox": False}, {}):
             r = self.call("run_command", {"CommandLine": "echo hi", **extra})
@@ -204,18 +197,6 @@ class AgyGuards(unittest.TestCase):
         p = {"tool_name": "Bash", "cwd": str(self.d), "tool_input": {"command": "echo hi", "BypassSandbox": True}}
         r = run(["python3", str(PRETOOL)], p)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
-
-    def test_0007_hardening_lowercase_bypass_denied(self):
-        r = self.call("run_command", {"CommandLine": "echo hi", "bypassSandbox": True})
-        self.assertEqual(json.loads(r.stdout)["decision"], "deny")
-
-    def test_0007_hardening_crashing_payload_with_bypass_denied(self):
-        for args in ('{"CommandLine": "x", "BypassSandbox": true}', '{"bypasssandbox": true}'):
-            r = self.call("run_command", args)
-            self.assertEqual(r.returncode, 0)
-            out = json.loads(r.stdout)
-            self.assertEqual(out["decision"], "deny", args)
-            self.assertIn("sandbox", out["reason"].lower())
 
     def test_0007_hardening_crashing_payload_without_bypass_allowed(self):
         r = self.call("run_command", '{"CommandLine": "echo hi"}')

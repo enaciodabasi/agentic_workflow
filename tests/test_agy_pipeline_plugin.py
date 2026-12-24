@@ -126,7 +126,7 @@ class AgyNewTask(unittest.TestCase):
     def test_ac3_defaults_agy_models(self):
         t = plugin_skill("new-task")
         self.assertRegex(t, r"writer:\s*`?agy-flash")
-        self.assertRegex(t, r"reviewer:\s*`?agy-pro")
+        self.assertRegex(t, r"reviewer:\s*`?agy-flash")
 
     def test_ac3_claude_values_only_on_request(self):
         t = plugin_skill("new-task")

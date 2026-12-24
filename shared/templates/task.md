@@ -4,7 +4,7 @@ title: <short imperative title>
 status: todo        # todo | tests | writing | review | ready-for-human | blocked
 mode: lite          # lite: orchestrator implements, one reviewer pass | full: tester, writer, reviewer subagents
 writer: claude-sonnet   # full mode only: claude-haiku | claude-sonnet | agy-flash | agy-pro | agy:<model>
-reviewer: sonnet        # sonnet | opus | agy-flash | agy-pro
+reviewer: agy-flash     # sonnet | opus | agy-flash | agy-pro
 worktree: ../wt/NNNN
 branch: task/NNNN-<slug>
 base: main

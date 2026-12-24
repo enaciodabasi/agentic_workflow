@@ -39,3 +39,18 @@ Also not kept: `qt-cpp-docs` and `qt-qml-docs` (the `docs` pack covers them), an
 Also not kept: the hosted Qt docs MCP server (`https://qt-docs-mcp.qt.io/mcp`), because it is a third-party service that is not approved. `qt-cmake-project` falls back to fetching doc.qt.io pages.
 
 To update: clone the repo again, copy the kept skills, and re-apply the two review-skill changes.
+
+## Flutter & Dart skills
+
+Vendored on 2026-12-14 into `shared/skills/` and loaded through the `dart` and `flutter` packs in `profiles.toml`. Each copied skill folder includes its upstream `LICENSE` file.
+
+- `Jeffallan/claude-skills` (commit `06f89ec`, MIT, Copyright (c) 2025): `flutter-expert` (no changes).
+- `flutter/agent-plugins` (commit `ff6d472`, BSD-3-Clause, Copyright 2026 The Flutter Authors): all 10 `flutter-*` skills under `skills/` (no changes). Personal maintainer skills under `.agents/agents/` were not copied.
+- `dart-lang/skills` (commit `f8b0bb9`, BSD-3-Clause, Copyright 2012, the Dart project authors): all 15 `dart-*` skills under `skills/`.
+
+| Skill | Changes |
+|---|---|
+| dart-build-cli-app, dart-setup-ffi-assets, dart-use-path-package, dart-use-pattern-matching | Description shortened to <300 chars to meet context budget. |
+| All other `dart-*`, `flutter-*`, `flutter-expert` | none |
+
+To update: clone the repos again, copy the skills, and re-apply the four description shortenings if upstream still exceeds 300 chars.

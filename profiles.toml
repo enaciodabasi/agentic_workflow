@@ -35,9 +35,76 @@ agy = ["qt-cmake-project", "qt-cpp-review", "qt-qml", "qt-qml-review", "qt-qml-t
 
 # Symbol lookup (ctags-find) for any repo with source code.
 [packs.ctags]
-detect = ["*.c", "*.h", "*.cc", "*.cpp", "*.cxx", "*.hpp", "*.hh", "*.py", "*.rs", "*.go", "*.java", "*.kt", "*.ts", "*.tsx", "*.js", "*.jsx", "*.rb", "*.php", "*.cs", "*.swift", "*.lua", "*.qml"]
+detect = ["*.c", "*.h", "*.cc", "*.cpp", "*.cxx", "*.hpp", "*.hh", "*.py", "*.rs", "*.go", "*.java", "*.kt", "*.ts", "*.tsx", "*.js", "*.jsx", "*.rb", "*.php", "*.cs", "*.swift", "*.lua", "*.qml", "*.dart"]
 claude = ["ctags"]
 agy = ["ctags"]
+
+[packs.dart]
+detect = ["pubspec.yaml", "*.dart"]
+claude = [
+  "dart-add-unit-test",
+  "dart-build-cli-app",
+  "dart-collect-coverage",
+  "dart-fix-runtime-errors",
+  "dart-generate-test-mocks",
+  "dart-migrate-to-checks-package",
+  "dart-resolve-package-conflicts",
+  "dart-run-static-analysis",
+  "dart-setup-ffi-assets",
+  "dart-use-doc-examples",
+  "dart-use-ffigen",
+  "dart-use-path-package",
+  "dart-use-pattern-matching",
+  "dart-use-primary-constructors",
+  "dart-write-documentation",
+]
+agy = [
+  "dart-add-unit-test",
+  "dart-build-cli-app",
+  "dart-collect-coverage",
+  "dart-fix-runtime-errors",
+  "dart-generate-test-mocks",
+  "dart-migrate-to-checks-package",
+  "dart-resolve-package-conflicts",
+  "dart-run-static-analysis",
+  "dart-setup-ffi-assets",
+  "dart-use-doc-examples",
+  "dart-use-ffigen",
+  "dart-use-path-package",
+  "dart-use-pattern-matching",
+  "dart-use-primary-constructors",
+  "dart-write-documentation",
+]
+
+# Explicit only (detection sees file names only and cannot tell Flutter from pure Dart).
+# Add to a Flutter repo with `add = ["flutter"]`.
+[packs.flutter]
+claude = [
+  "flutter-expert",
+  "flutter-add-integration-test",
+  "flutter-add-widget-preview",
+  "flutter-add-widget-test",
+  "flutter-apply-architecture-best-practices",
+  "flutter-build-responsive-layout",
+  "flutter-fix-layout-issues",
+  "flutter-implement-json-serialization",
+  "flutter-setup-declarative-routing",
+  "flutter-setup-localization",
+  "flutter-use-http-package",
+]
+agy = [
+  "flutter-expert",
+  "flutter-add-integration-test",
+  "flutter-add-widget-preview",
+  "flutter-add-widget-test",
+  "flutter-apply-architecture-best-practices",
+  "flutter-build-responsive-layout",
+  "flutter-fix-layout-issues",
+  "flutter-implement-json-serialization",
+  "flutter-setup-declarative-routing",
+  "flutter-setup-localization",
+  "flutter-use-http-package",
+]
 
 # Explicit only (no detect): add it to a repo with `add = ["docs"]`.
 [packs.docs]
@@ -61,6 +128,14 @@ agy = ["code-documenter"]
 orchestrator = "agy"
 add = ["qt"]
 
-# The qt-canvas2d recipes are .qml files; they must not select the pack here.
+# The qt-canvas2d recipes (.qml) and dart skill examples (.dart) must not select those packs here.
 [repos."~/projects/personal/agentic_workflow"]
-skip = ["qt"]
+skip = ["qt", "dart"]
+
+[repos. "~/projects/personal/temper"]
+orchestrator = "agy"
+add = ["rust", "shell", "ctags"]
+
+[repos. "~/projects/personal/nbct"]
+orchestrator = "agy"
+add = ["rust", "shell", "ctags", "dart", "flutter"]
